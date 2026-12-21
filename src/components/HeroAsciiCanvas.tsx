@@ -1,0 +1,444 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { stacks } from '@/data/stacks';
+
+export type AsciiPalette = 'model' | 'zinc' | 'accent';
+export type HeroRenderMode = 'ascii' | 'mesh';
+
+export interface HeroAsciiCanvasProps {
+  /** Color palette for ASCII rendering. Default 'model' (Cor GLB). */
+  palette?: AsciiPalette;
+  /** Rendering mode: 'ascii' (v1 default) or 'mesh' (preserved for future feature). */
+  renderMode?: HeroRenderMode;
+  /** Optional external pause control (also respects prefers-reduced-motion). */
+  paused?: boolean;
+  /** Accessible label for the interactive 3D canvas. */
+  ariaLabel: string;
+  /** Optional interaction hint shown subtly below/inside stage. */
+  interactionHint?: string;
+}
+
+const CHAR_RAMP =
+  " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+const CELL_W = 8;
+const CELL_H = 14;
+const CYCLE_INTERVAL_MS = 4500;
+
+export function HeroAsciiCanvas({
+  palette = 'model',
+  renderMode = 'ascii',
+  paused,
+  ariaLabel,
+  interactionHint,
+}: HeroAsciiCanvasProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const meshCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const asciiCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const paletteRef = useRef<AsciiPalette>(palette);
+  const renderModeRef = useRef<HeroRenderMode>(renderMode);
+  const pausedPropRef = useRef<boolean | undefined>(paused);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [fallbackImage, setFallbackImage] = useState<string | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
+
+  const activeIndexRef = useRef(0);
+  const cycleTriggerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    paletteRef.current = palette;
+  }, [palette]);
+
+  useEffect(() => {
+    renderModeRef.current = renderMode;
+  }, [renderMode]);
+
+  useEffect(() => {
+    pausedPropRef.current = paused;
+  }, [paused]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const meshCanvas = meshCanvasRef.current;
+    const asciiCanvas = asciiCanvasRef.current;
+    if (!stage || !meshCanvas || !asciiCanvas) return;
+
+    const asciiCtx = asciiCanvas.getContext('2d');
+    if (!asciiCtx) {
+      setWebglFailed(true);
+      setFallbackImage(stacks[0]?.stackImagePath ?? null);
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: meshCanvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+      });
+    } catch {
+      setWebglFailed(true);
+      setFallbackImage(stacks[0]?.stackImagePath ?? null);
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09090b);
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+    camera.position.set(0, 0, 4.4);
+
+    // Studio lighting tuned for strong ASCII luminance contrast
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+    keyLight.position.set(2.5, 3.0, 4.0);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 1.0);
+    fillLight.position.set(-3.0, -1.5, 2.0);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    rimLight.position.set(0.0, 2.5, -3.5);
+    scene.add(rimLight);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+
+    // Offscreen render target for ASCII sampling
+    let cols = 80;
+    let rows = 40;
+    const rt = new THREE.WebGLRenderTarget(cols, rows, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+    });
+    let pixelBuffer = new Uint8Array(cols * rows * 4);
+
+    const resize = () => {
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      asciiCanvas.width = Math.floor(w * dpr);
+      asciiCanvas.height = Math.floor(h * dpr);
+      asciiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cols = Math.max(24, Math.floor(w / CELL_W));
+      rows = Math.max(14, Math.floor(h / CELL_H));
+      rt.setSize(cols, rows);
+      pixelBuffer = new Uint8Array(cols * rows * 4);
+    };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(stage);
+
+    const loader = new GLTFLoader();
+    const modelCache = new Map<string, THREE.Group>();
+    const failedSlugs = new Set<string>();
+    let disposed = false;
+
+    const normalizeModel = (raw: THREE.Group): THREE.Group => {
+      const wrapper = new THREE.Group();
+      const box = new THREE.Box3().setFromObject(raw);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      raw.position.sub(center);
+      raw.scale.setScalar(2.1 / maxDim);
+      wrapper.add(raw);
+      return wrapper;
+    };
+
+    const loadStackModel = (slug: string, glbPath: string): Promise<THREE.Group | null> => {
+      if (modelCache.has(slug)) {
+        return Promise.resolve(modelCache.get(slug)!.clone());
+      }
+      if (failedSlugs.has(slug)) {
+        return Promise.resolve(null);
+      }
+      return new Promise((resolve) => {
+        loader.load(
+          glbPath,
+          (gltf) => {
+            if (disposed) {
+              resolve(null);
+              return;
+            }
+            const normalized = normalizeModel(gltf.scene);
+            modelCache.set(slug, normalized);
+            resolve(normalized.clone());
+          },
+          undefined,
+          () => {
+            failedSlugs.add(slug);
+            resolve(null);
+          }
+        );
+      });
+    };
+
+    const showStackByIndex = async (idx: number) => {
+      const target = stacks[idx];
+      if (!target) return;
+      const loaded = await loadStackModel(target.slug, target.glbPath);
+      if (disposed) return;
+
+      if (loaded) {
+        pivot.clear();
+        pivot.add(loaded);
+        setFallbackImage(null);
+        setActiveIndex(idx);
+        activeIndexRef.current = idx;
+      } else if (pivot.children.length === 0) {
+        // Only show static fallback if no model is currently displayed at all
+        setFallbackImage(target.stackImagePath);
+      }
+    };
+
+    // Start with the first available model (pre-seed spring-boot if react isn't ready yet)
+    (async () => {
+      await showStackByIndex(0);
+      if (pivot.children.length === 0) {
+        const springIdx = stacks.findIndex((s) => s.slug === 'spring-boot');
+        if (springIdx >= 0) {
+          await showStackByIndex(springIdx);
+        }
+      }
+      // Pre-cache remaining models in background
+      for (const s of stacks) {
+        if (disposed) break;
+        if (!modelCache.has(s.slug) && !failedSlugs.has(s.slug)) {
+          await loadStackModel(s.slug, s.glbPath);
+        }
+      }
+    })();
+
+    const advanceStack = () => {
+      const total = stacks.length;
+      for (let offset = 1; offset <= total; offset++) {
+        const candidateIdx = (activeIndexRef.current + offset) % total;
+        const candidate = stacks[candidateIdx];
+        if (!failedSlugs.has(candidate.slug)) {
+          void showStackByIndex(candidateIdx);
+          return;
+        }
+      }
+    };
+
+    cycleTriggerRef.current = advanceStack;
+
+    const cycleTimer = window.setInterval(() => {
+      const isPaused = pausedPropRef.current ?? prefersReducedMotion;
+      if (!isPaused) {
+        advanceStack();
+      }
+    }, CYCLE_INTERVAL_MS);
+
+    // Pointer tilt + click impulse
+    let targetTiltX = 0;
+    let targetTiltY = 0;
+    let currentTiltX = 0;
+    let currentTiltY = 0;
+    let spinVelocity = 0.65;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const rect = stage.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      targetTiltY = nx * 0.45;
+      targetTiltX = ny * 0.35;
+    };
+
+    const handlePointerLeave = () => {
+      targetTiltX = 0;
+      targetTiltY = 0;
+    };
+
+    const handleClick = () => {
+      spinVelocity = Math.min(spinVelocity + 2.8, 5.5);
+      advanceStack();
+    };
+
+    stage.addEventListener('pointermove', handlePointerMove);
+    stage.addEventListener('pointerleave', handlePointerLeave);
+    stage.addEventListener('click', handleClick);
+
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const renderAscii = () => {
+      const rect = stage.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, pixelBuffer);
+      renderer.setRenderTarget(null);
+
+      asciiCtx.fillStyle = '#09090B';
+      asciiCtx.fillRect(0, 0, w, h);
+
+      asciiCtx.font = `600 ${CELL_H - 2}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      asciiCtx.textBaseline = 'top';
+
+      const offsetX = (w - cols * CELL_W) * 0.5;
+      const offsetY = (h - rows * CELL_H) * 0.5;
+      const rampMax = CHAR_RAMP.length - 1;
+      const activePalette = paletteRef.current;
+
+      for (let y = 0; y < rows; y++) {
+        const srcY = rows - 1 - y;
+        const py = offsetY + y * CELL_H;
+        for (let x = 0; x < cols; x++) {
+          const idx = (srcY * cols + x) * 4;
+          const r = pixelBuffer[idx];
+          const g = pixelBuffer[idx + 1];
+          const b = pixelBuffer[idx + 2];
+
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          if (lum < 0.045) continue;
+
+          const charIdx = Math.min(rampMax, Math.floor(lum * rampMax));
+          const ch = CHAR_RAMP[charIdx];
+          if (ch === ' ') continue;
+
+          if (activePalette === 'model') {
+            asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
+          } else if (activePalette === 'accent') {
+            if (lum > 0.62) {
+              asciiCtx.fillStyle = '#F4F4F5';
+            } else if (lum > 0.25) {
+              asciiCtx.fillStyle = '#3b82f6';
+            } else {
+              asciiCtx.fillStyle = '#1d5eae';
+            }
+          } else {
+            if (lum > 0.68) {
+              asciiCtx.fillStyle = '#F4F4F5';
+            } else if (lum > 0.32) {
+              asciiCtx.fillStyle = '#A1A1AA';
+            } else {
+              asciiCtx.fillStyle = '#52525B';
+            }
+          }
+
+          asciiCtx.fillText(ch, offsetX + x * CELL_W, py);
+        }
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const isPaused = pausedPropRef.current ?? prefersReducedMotion;
+      if (!isPaused) {
+        pivot.rotation.y += spinVelocity * dt;
+        spinVelocity += (0.65 - spinVelocity) * Math.min(1, dt * 3.0);
+      }
+
+      currentTiltX += (targetTiltX - currentTiltX) * Math.min(1, dt * 8.0);
+      currentTiltY += (targetTiltY - currentTiltY) * Math.min(1, dt * 8.0);
+      pivot.rotation.x = currentTiltX;
+      pivot.rotation.z = -currentTiltY * 0.25;
+
+      if (renderModeRef.current === 'mesh') {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+      } else {
+        renderAscii();
+      }
+    };
+
+    resize();
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      window.clearInterval(cycleTimer);
+      ro.disconnect();
+      stage.removeEventListener('pointermove', handlePointerMove);
+      stage.removeEventListener('pointerleave', handlePointerLeave);
+      stage.removeEventListener('click', handleClick);
+      rt.dispose();
+      renderer.dispose();
+    };
+  }, []);
+
+  const currentStack = stacks[activeIndex] ?? stacks[0];
+
+  return (
+    <div className="relative flex w-full flex-col">
+      <div
+        ref={stageRef}
+        role="button"
+        tabIndex={0}
+        aria-label={ariaLabel}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            cycleTriggerRef.current?.();
+          }
+        }}
+        className="relative aspect-square w-full max-w-[440px] cursor-grab select-none overflow-hidden rounded-[12px] border border-[#27272A] bg-[#09090B] touch-none active:cursor-grabbing mx-auto lg:mx-0 lg:ml-auto"
+      >
+        {!webglFailed && !fallbackImage ? (
+          <>
+            <canvas
+              ref={meshCanvasRef}
+              className={`absolute inset-0 block h-full w-full transition-opacity duration-200 ${
+                renderMode === 'mesh' ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            />
+            <canvas
+              ref={asciiCanvasRef}
+              className={`absolute inset-0 block h-full w-full transition-opacity duration-200 ${
+                renderMode === 'ascii' ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            />
+          </>
+        ) : (
+          <div className="flex h-full w-full items-center justify-center p-10">
+            <img
+              src={fallbackImage ?? currentStack.stackImagePath}
+              alt={currentStack.name}
+              className="h-48 w-48 object-contain"
+            />
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-[#71717A]">
+          <span className="font-medium text-[#A1A1AA]">{currentStack.name}</span>
+          {interactionHint && (
+            <span className="hidden sm:inline">{interactionHint}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
