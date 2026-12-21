@@ -15,12 +15,14 @@ export function LanguageGate() {
   const [navigatingTo, setNavigatingTo] = useState<Locale | null>(null);
   const [hoveredLocale, setHoveredLocale] = useState<Locale | null>(null);
   const [waveSource, setWaveSource] = useState<HTMLElement | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [booted, setBooted] = useState(false);
   const pendingLocaleRef = useRef<Locale | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);
   const navigatedRef = useRef(false);
 
   useEffect(() => {
+    setMounted(true);
     const id = requestAnimationFrame(() => setBooted(true));
     return () => {
       cancelAnimationFrame(id);
@@ -53,6 +55,113 @@ export function LanguageGate() {
     }, fallbackMs);
   };
 
+  const reducedMotion = mounted && Boolean(prefersReducedMotion);
+
+  const content = (
+    <main className="relative flex min-h-[100svh] w-full flex-col items-center justify-center bg-[#09090B] px-5 py-12 text-[#F4F4F5]">
+      {/* Subtle initial hairline loading bar */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-x-0 top-0 z-30 h-[2px] bg-[#18181B]"
+      >
+        <div
+          className="h-full bg-[#1d5eae] transition-all duration-500 ease-out"
+          style={{ width: booted ? '100%' : '18%' }}
+        />
+      </div>
+
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-lg"
+      >
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-bold tracking-[-0.035em] text-[#F4F4F5] sm:text-4xl">
+            {languageGateCopy.title}
+          </h1>
+          <p className="mt-2 text-sm text-[#A1A1AA]">
+            {languageGateCopy.subtitle}
+          </p>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {(
+            [
+              {
+                locale: 'pt' as const,
+                label: languageGateCopy.ptLabel,
+                sub: languageGateCopy.ptSub,
+              },
+              {
+                locale: 'en' as const,
+                label: languageGateCopy.enLabel,
+                sub: languageGateCopy.enSub,
+              },
+            ] as const
+          ).map(({ locale, label, sub }) => {
+            const cardButton = (
+              <button
+                type="button"
+                onClick={(e) => handleSelect(locale, e.currentTarget)}
+                onMouseEnter={() => setHoveredLocale(locale)}
+                onMouseLeave={() =>
+                  setHoveredLocale((prev) => (prev === locale ? null : prev))
+                }
+                onFocus={() => setHoveredLocale(locale)}
+                onBlur={() =>
+                  setHoveredLocale((prev) => (prev === locale ? null : prev))
+                }
+                disabled={navigatingTo !== null}
+                className="group flex min-h-[88px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                    {label}
+                  </span>
+                  <ArrowUpRight
+                    size={18}
+                    className="text-[#A1A1AA] transition-colors duration-150 group-hover:text-[#1d5eae]"
+                    aria-hidden="true"
+                  />
+                </div>
+                <span className="mt-2 text-xs text-[#A1A1AA]">{sub}</span>
+              </button>
+            );
+
+            if (!mounted) {
+              return <div key={locale}>{cardButton}</div>;
+            }
+
+            return (
+              <BorderBeam
+                key={locale}
+                active={
+                  hoveredLocale === locale &&
+                  !reducedMotion &&
+                  navigatingTo === null
+                }
+                size="md"
+                colorVariant="ocean"
+                staticColors
+                glowSize={0.35}
+                strength={0.75}
+                theme="dark"
+                borderRadius={12}
+              >
+                {cardButton}
+              </BorderBeam>
+            );
+          })}
+        </div>
+      </motion.div>
+    </main>
+  );
+
+  if (!mounted) {
+    return <div className="min-h-[100svh] w-full bg-[#09090B]">{content}</div>;
+  }
+
   return (
     <DistortionWave
       revealed={navigatingTo !== null}
@@ -68,94 +177,7 @@ export function LanguageGate() {
       }}
       className="min-h-[100svh] w-full bg-[#09090B]"
     >
-      <main className="relative flex min-h-[100svh] w-full flex-col items-center justify-center bg-[#09090B] px-5 py-12 text-[#F4F4F5]">
-        {/* Subtle initial hairline loading bar */}
-        <div
-          aria-hidden="true"
-          className="fixed inset-x-0 top-0 z-30 h-[2px] bg-[#18181B]"
-        >
-          <div
-            className="h-full bg-[#1d5eae] transition-all duration-500 ease-out"
-            style={{ width: booted ? '100%' : '18%' }}
-          />
-        </div>
-
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-lg"
-        >
-          <header className="mb-8 text-center">
-            <h1 className="text-3xl font-bold tracking-[-0.035em] text-[#F4F4F5] sm:text-4xl">
-              {languageGateCopy.title}
-            </h1>
-            <p className="mt-2 text-sm text-[#A1A1AA]">
-              {languageGateCopy.subtitle}
-            </p>
-          </header>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {(
-              [
-                {
-                  locale: 'pt' as const,
-                  label: languageGateCopy.ptLabel,
-                  sub: languageGateCopy.ptSub,
-                },
-                {
-                  locale: 'en' as const,
-                  label: languageGateCopy.enLabel,
-                  sub: languageGateCopy.enSub,
-                },
-              ] as const
-            ).map(({ locale, label, sub }) => (
-              <BorderBeam
-                key={locale}
-                active={
-                  hoveredLocale === locale &&
-                  !prefersReducedMotion &&
-                  navigatingTo === null
-                }
-                size="md"
-                colorVariant="ocean"
-                staticColors
-                glowSize={0.35}
-                strength={0.75}
-                theme="dark"
-                borderRadius={12}
-              >
-                <button
-                  type="button"
-                  onClick={(e) => handleSelect(locale, e.currentTarget)}
-                  onMouseEnter={() => setHoveredLocale(locale)}
-                  onMouseLeave={() =>
-                    setHoveredLocale((prev) => (prev === locale ? null : prev))
-                  }
-                  onFocus={() => setHoveredLocale(locale)}
-                  onBlur={() =>
-                    setHoveredLocale((prev) => (prev === locale ? null : prev))
-                  }
-                  disabled={navigatingTo !== null}
-                  className="group flex min-h-[88px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
-                >
-                  <div className="flex w-full items-center justify-between">
-                    <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                      {label}
-                    </span>
-                    <ArrowUpRight
-                      size={18}
-                      className="text-[#A1A1AA] transition-colors duration-150 group-hover:text-[#1d5eae]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <span className="mt-2 text-xs text-[#A1A1AA]">{sub}</span>
-                </button>
-              </BorderBeam>
-            ))}
-          </div>
-        </motion.div>
-      </main>
+      {content}
     </DistortionWave>
   );
 }

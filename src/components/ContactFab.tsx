@@ -24,7 +24,13 @@ interface ContactFabProps {
 
 export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -47,31 +53,43 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
     }
   };
 
+  const fabButton = (
+    <button
+      type="button"
+      onClick={() => onOpenChange(!open)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      aria-label={open ? copy.closeLabel : copy.openLabel}
+      aria-expanded={open}
+      className="flex h-12 w-12 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+    >
+      {open ? (
+        <X size={20} aria-hidden="true" />
+      ) : (
+        <MessageSquare size={20} aria-hidden="true" />
+      )}
+    </button>
+  );
+
   return (
     <>
       {/* Desktop fixed FAB (>= 768px) */}
       <div className="fixed right-7 bottom-7 z-40 hidden md:block">
-        <MetalFx
-          variant="circle"
-          preset="silver"
-          theme="dark"
-          strength={0.65}
-          paused={Boolean(prefersReducedMotion)}
-        >
-          <button
-            type="button"
-            onClick={() => onOpenChange(!open)}
-            aria-label={open ? copy.closeLabel : copy.openLabel}
-            aria-expanded={open}
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+        {mounted ? (
+          <MetalFx
+            variant="circle"
+            preset="silver"
+            theme="dark"
+            strength={0.65}
+            paused={Boolean(prefersReducedMotion) || !hovered}
           >
-            {open ? (
-              <X size={20} aria-hidden="true" />
-            ) : (
-              <MessageSquare size={20} aria-hidden="true" />
-            )}
-          </button>
-        </MetalFx>
+            {fabButton}
+          </MetalFx>
+        ) : (
+          fabButton
+        )}
       </div>
 
       {open && (
@@ -147,7 +165,7 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
                   <MessageCircle size={16} className="text-[#1d5eae]" aria-hidden="true" />
                   <span>{copy.channels.whatsapp}</span>
                 </span>
-                <span className="text-xs text-[#71717A]">↗</span>
+                <span className="text-xs text-[#A1A1AA]">↗</span>
               </a>
 
               <a
@@ -160,7 +178,7 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
                   <Linkedin size={16} className="text-[#1d5eae]" aria-hidden="true" />
                   <span>{copy.channels.linkedin}</span>
                 </span>
-                <span className="text-xs text-[#71717A]">↗</span>
+                <span className="text-xs text-[#A1A1AA]">↗</span>
               </a>
 
               <a
@@ -173,7 +191,7 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
                   <Github size={16} className="text-[#1d5eae]" aria-hidden="true" />
                   <span>{copy.channels.github}</span>
                 </span>
-                <span className="text-xs text-[#71717A]">↗</span>
+                <span className="text-xs text-[#A1A1AA]">↗</span>
               </a>
             </div>
           </div>
