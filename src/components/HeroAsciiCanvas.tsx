@@ -5,11 +5,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stacks } from '@/data/stacks';
 
-export type AsciiPalette = 'model' | 'zinc' | 'accent';
+export type AsciiPalette = 'glb' | 'model' | 'zinc' | 'accent';
 export type HeroRenderMode = 'ascii' | 'mesh';
 
 export interface HeroAsciiCanvasProps {
-  /** Color palette for ASCII rendering. Default 'model' (Cor GLB). */
+  /** Color palette for ASCII rendering. Default 'glb' (Cor GLB). */
   palette?: AsciiPalette;
   /** Rendering mode: 'ascii' (v1 default) or 'mesh' (preserved for future feature). */
   renderMode?: HeroRenderMode;
@@ -28,7 +28,7 @@ const CELL_H = 14;
 const CYCLE_INTERVAL_MS = 4500;
 
 export function HeroAsciiCanvas({
-  palette = 'model',
+  palette = 'glb',
   renderMode = 'ascii',
   paused,
   ariaLabel,
@@ -325,7 +325,7 @@ export function HeroAsciiCanvas({
           const ch = CHAR_RAMP[charIdx];
           if (ch === ' ') continue;
 
-          if (activePalette === 'model') {
+          if (activePalette === 'glb' || activePalette === 'model') {
             asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
           } else if (activePalette === 'accent') {
             if (lum > 0.62) {
@@ -432,7 +432,7 @@ export function HeroAsciiCanvas({
           </div>
         )}
 
-        <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-[#71717A]">
+        <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-[#A1A1AA]">
           <span className="font-medium text-[#A1A1AA]">{currentStack.name}</span>
           {interactionHint && (
             <span className="hidden sm:inline">{interactionHint}</span>

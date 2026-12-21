@@ -81,7 +81,7 @@ export function Navbar({
         type="button"
         onClick={onOpenContact}
         aria-label={contactOpenLabel}
-        className="metal-fx pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F4F4F5] md:hidden"
+        className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B] md:hidden"
       >
         <MessageSquare size={17} aria-hidden="true" />
       </button>

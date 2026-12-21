@@ -40,7 +40,7 @@ export function HeroSection({ copy }: HeroSectionProps) {
         className="lg:col-span-6"
       >
         <HeroAsciiCanvas
-          palette="model"
+          palette="glb"
           renderMode="ascii"
           ariaLabel={copy.canvasLabel}
           interactionHint={copy.interactionHint}

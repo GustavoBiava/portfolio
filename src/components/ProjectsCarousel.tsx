@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BorderBeam } from 'border-beam';
+import { ImageGeneration } from 'img-fx';
 import { ProjectDetailModal } from './ProjectDetailModal';
 import type { ProjectItem } from '@/data/projects';
 import type { Dictionary } from '@/data/i18n';
@@ -12,8 +15,10 @@ interface ProjectsCarouselProps {
 }
 
 export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [startIndex, setStartIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(4);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
@@ -98,36 +103,76 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
           className="mt-10 grid grid-cols-1 gap-5 select-none sm:grid-cols-2 lg:grid-cols-4"
         >
           {visibleProjects.map((project) => (
-            <button
+            <BorderBeam
               key={project.id}
-              type="button"
-              onClick={() => setSelectedProject(project)}
-              aria-label={`${project.title} — ${copy.openDetails}`}
-              className="border-beam-card group flex flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
+              active={hoveredId === project.id && !prefersReducedMotion}
+              size="md"
+              colorVariant="ocean"
+              staticColors
+              glowSize={0.35}
+              strength={0.75}
+              theme="dark"
+              borderRadius={12}
+              className="h-full"
             >
-              {/* 4/3 placeholder thumbnail with img-fx */}
-              <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
-                <div className="img-fx flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114] p-4">
-                  <span className="text-xs font-medium text-[#1d5eae]">
-                    {project.accentLabel}
-                  </span>
-                  <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
-                    {project.summary}
-                  </p>
+              <button
+                type="button"
+                onClick={() => setSelectedProject(project)}
+                onMouseEnter={() => setHoveredId(project.id)}
+                onMouseLeave={() =>
+                  setHoveredId((prev) => (prev === project.id ? null : prev))
+                }
+                onFocus={() => setHoveredId(project.id)}
+                onBlur={() =>
+                  setHoveredId((prev) => (prev === project.id ? null : prev))
+                }
+                aria-label={`${project.title} — ${copy.openDetails}`}
+                className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
+              >
+                {/* 4/3 thumbnail with img-fx */}
+                <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
+                  <ImageGeneration
+                    preset="sweep-gradient"
+                    theme="dark"
+                    cardBg="#09090B"
+                    colors={[
+                      '#1d5eae',
+                      '#256ec7',
+                      '#18181B',
+                      '#27272A',
+                      '#111114',
+                      null,
+                      null,
+                    ]}
+                    strength={0.28}
+                    pixelScale={1}
+                    borderRadius={8}
+                    paused={Boolean(prefersReducedMotion)}
+                    className="h-full w-full"
+                  >
+                    <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transform-none">
+                      <span className="text-xs font-medium text-[#1d5eae]">
+                        {project.accentLabel}
+                      </span>
+                      <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
+                        {project.summary}
+                      </p>
+                    </div>
+                  </ImageGeneration>
                 </div>
-              </div>
 
-              <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">
-                <span className="truncate text-sm font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                  {project.title}
-                </span>
-                <ArrowUpRight
-                  size={16}
-                  className="shrink-0 text-[#71717A] transition-colors group-hover:text-[#1d5eae]"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
+                <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">
+                  <span className="truncate text-sm font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                    {project.title}
+                  </span>
+                  <ArrowUpRight
+                    size={16}
+                    className="shrink-0 text-[#A1A1AA] transition-colors group-hover:text-[#1d5eae]"
+                    aria-hidden="true"
+                  />
+                </div>
+              </button>
+            </BorderBeam>
           ))}
         </div>
       </div>

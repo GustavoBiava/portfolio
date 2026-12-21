@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { MetalFx } from 'metal-fx';
 import {
   Check,
   Copy,
@@ -21,6 +23,7 @@ interface ContactFabProps {
 }
 
 export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -47,19 +50,29 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
   return (
     <>
       {/* Desktop fixed FAB (>= 768px) */}
-      <button
-        type="button"
-        onClick={() => onOpenChange(!open)}
-        aria-label={open ? copy.closeLabel : copy.openLabel}
-        aria-expanded={open}
-        className="metal-fx fixed right-7 bottom-7 z-40 hidden h-12 w-12 items-center justify-center rounded-full text-[#F4F4F5] md:flex"
-      >
-        {open ? (
-          <X size={20} aria-hidden="true" />
-        ) : (
-          <MessageSquare size={20} aria-hidden="true" />
-        )}
-      </button>
+      <div className="fixed right-7 bottom-7 z-40 hidden md:block">
+        <MetalFx
+          variant="circle"
+          preset="silver"
+          theme="dark"
+          strength={0.65}
+          paused={Boolean(prefersReducedMotion)}
+        >
+          <button
+            type="button"
+            onClick={() => onOpenChange(!open)}
+            aria-label={open ? copy.closeLabel : copy.openLabel}
+            aria-expanded={open}
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+          >
+            {open ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <MessageSquare size={20} aria-hidden="true" />
+            )}
+          </button>
+        </MetalFx>
+      </div>
 
       {open && (
         <div

@@ -73,7 +73,7 @@ export function ProjectDetailModal({
         </p>
 
         <div className="mt-5">
-          <p className="text-xs font-medium text-[#71717A]">
+          <p className="text-xs font-medium text-[#A1A1AA]">
             {copy.stackLabel}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
