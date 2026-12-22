@@ -5,6 +5,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatedHeading } from './AnimatedHeading';
 import { HeroAsciiCanvas } from './HeroAsciiCanvas';
+import { HeroCodeCascade } from './HeroCodeCascade';
+import type { CascadePointerState } from './HeroCodeCascade';
 import type { Dictionary } from '@/data/i18n';
 
 interface HeroSectionProps {
@@ -15,6 +17,11 @@ export function HeroSection({ copy }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const greetingRef = useRef<HTMLParagraphElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
+  const cascadePointerRef = useRef<CascadePointerState>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -50,8 +57,11 @@ export function HeroSection({ copy }: HeroSectionProps) {
     const updateFromClient = (clientX: number, clientY: number) => {
       const rect = section.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const pctX = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-      const pctY = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      cascadePointerRef.current = { x: localX, y: localY, active: true };
+      const pctX = Math.max(0, Math.min(100, (localX / rect.width) * 100));
+      const pctY = Math.max(0, Math.min(100, (localY / rect.height) * 100));
       quickX(pctX);
       quickY(pctY);
     };
@@ -60,13 +70,23 @@ export function HeroSection({ copy }: HeroSectionProps) {
       updateFromClient(e.clientX, e.clientY);
     };
 
+    const handlePointerLeave = () => {
+      cascadePointerRef.current.active = false;
+    };
+
     const handleTouchMove = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (touch) updateFromClient(touch.clientX, touch.clientY);
     };
 
+    const handleTouchEnd = () => {
+      cascadePointerRef.current.active = false;
+    };
+
     section.addEventListener('pointermove', handlePointerMove, { passive: true });
+    section.addEventListener('pointerleave', handlePointerLeave, { passive: true });
     section.addEventListener('touchmove', handleTouchMove, { passive: true });
+    section.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     const ctx = gsap.context(() => {
       if (greeting) {
@@ -97,7 +117,9 @@ export function HeroSection({ copy }: HeroSectionProps) {
 
     return () => {
       section.removeEventListener('pointermove', handlePointerMove);
+      section.removeEventListener('pointerleave', handlePointerLeave);
       section.removeEventListener('touchmove', handleTouchMove);
+      section.removeEventListener('touchend', handleTouchEnd);
       ctx.revert();
     };
   }, []);
@@ -124,20 +146,8 @@ export function HeroSection({ copy }: HeroSectionProps) {
         }}
       />
 
-      {/* Fine architectural grid with reactive radial mask */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(244, 244, 245, 0.065) 1px, transparent 1px), linear-gradient(to bottom, rgba(244, 244, 245, 0.065) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage:
-            'radial-gradient(500px circle at var(--mx) var(--my), rgba(0, 0, 0, 0.95) 8%, rgba(0, 0, 0, 0.35) 48%, transparent 82%)',
-          WebkitMaskImage:
-            'radial-gradient(500px circle at var(--mx) var(--my), rgba(0, 0, 0, 0.95) 8%, rgba(0, 0, 0, 0.35) 48%, transparent 82%)',
-        }}
-      />
+      {/* Lightweight 2D Canvas falling code cascade reacting to cursor/touch */}
+      <HeroCodeCascade pointerRef={cascadePointerRef} />
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-5 pt-28 pb-16 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:pt-24 lg:pb-16">
         <div className="lg:col-span-7">

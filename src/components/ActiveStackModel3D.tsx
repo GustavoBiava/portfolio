@@ -13,9 +13,18 @@ interface ActiveStackModel3DProps {
   className?: string;
 }
 
+const MAX_ROT_X = (40 * Math.PI) / 180; // ±40°
+const AUTO_RESUME_DELAY_MS = 1500;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
 /**
  * Renders the currently focused stack's `.glb` model in a single reusable WebGL
- * context, pausing offscreen and falling back to a transparent PNG on error.
+ * context with interactive mouse/touch rotation (free Y 360°, clamped X ±40°,
+ * short inertia and ~1.5s auto-rotation resume), pausing offscreen and falling
+ * back to a transparent PNG on error.
  */
 export function ActiveStackModel3D({
   slug,
@@ -32,6 +41,21 @@ export function ActiveStackModel3D({
   const activeGroupRef = useRef<THREE.Group | null>(null);
   const activeSlugRef = useRef<string>(slug);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [isRotating, setIsRotating] = useState(false);
+
+  const rotRef = useRef({
+    x: 0.1,
+    y: 0,
+    velX: 0,
+    velY: 0,
+    isInteracting: false,
+    lastInteractionEnd: -AUTO_RESUME_DELAY_MS,
+    pointerId: null as number | null,
+    lastClientX: 0,
+    lastClientY: 0,
+    lastMoveTime: 0,
+  });
+  const prefersReducedMotionRef = useRef(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -41,6 +65,7 @@ export function ActiveStackModel3D({
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
+    prefersReducedMotionRef.current = prefersReducedMotion;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -119,11 +144,30 @@ export function ActiveStackModel3D({
       lastTime = now;
 
       const group = activeGroupRef.current;
-      if (group && !prefersReducedMotion) {
-        group.rotation.y += dt * 0.8;
-        group.rotation.x = Math.sin(now * 0.0012) * 0.12 + 0.1;
-      } else if (group && prefersReducedMotion) {
-        group.rotation.set(0.14, 0.45, 0);
+      const rot = rotRef.current;
+
+      if (group) {
+        if (!rot.isInteracting) {
+          rot.y += rot.velY * dt;
+          rot.x = clamp(rot.x + rot.velX * dt, -MAX_ROT_X, MAX_ROT_X);
+
+          const friction = Math.exp(-5.5 * dt);
+          rot.velY *= friction;
+          rot.velX *= friction;
+          if (Math.abs(rot.velY) < 0.002) rot.velY = 0;
+          if (Math.abs(rot.velX) < 0.002) rot.velX = 0;
+
+          if (!prefersReducedMotion) {
+            const idleMs = now - rot.lastInteractionEnd;
+            if (idleMs >= AUTO_RESUME_DELAY_MS) {
+              const fade = Math.min(1, (idleMs - AUTO_RESUME_DELAY_MS) / 600);
+              rot.y += dt * 0.8 * fade;
+              const targetBreathX = Math.sin(now * 0.0012) * 0.12 + 0.1;
+              rot.x += (targetBreathX - rot.x) * Math.min(1, dt * 1.8) * fade;
+            }
+          }
+        }
+        group.rotation.set(rot.x, rot.y, 0);
       }
 
       renderer.render(scene, camera);
@@ -166,7 +210,14 @@ export function ActiveStackModel3D({
       if (activeGroupRef.current) {
         scene.remove(activeGroupRef.current);
       }
-      group.rotation.set(0.1, 0, 0);
+      const rot = rotRef.current;
+      rot.x = prefersReducedMotionRef.current ? 0.14 : 0.1;
+      rot.y = prefersReducedMotionRef.current ? 0.45 : 0;
+      rot.velX = 0;
+      rot.velY = 0;
+      rot.isInteracting = false;
+      rot.lastInteractionEnd = -AUTO_RESUME_DELAY_MS;
+      group.rotation.set(rot.x, rot.y, 0);
       scene.add(group);
       activeGroupRef.current = group;
     };
@@ -215,12 +266,74 @@ export function ActiveStackModel3D({
     };
   }, [slug, glbPath, webglFailed]);
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!settled) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+
+    const rot = rotRef.current;
+    rot.pointerId = e.pointerId;
+    rot.isInteracting = true;
+    rot.velX = 0;
+    rot.velY = 0;
+    rot.lastClientX = e.clientX;
+    rot.lastClientY = e.clientY;
+    rot.lastMoveTime = performance.now();
+    setIsRotating(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rot = rotRef.current;
+    if (!rot.isInteracting || rot.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+
+    const now = performance.now();
+    const dt = Math.max(0.006, (now - rot.lastMoveTime) / 1000);
+    const dx = e.clientX - rot.lastClientX;
+    const dy = e.clientY - rot.lastClientY;
+
+    const deltaY = dx * 0.011;
+    const deltaX = dy * 0.009;
+
+    rot.y += deltaY;
+    rot.x = clamp(rot.x + deltaX, -MAX_ROT_X, MAX_ROT_X);
+
+    if (!prefersReducedMotionRef.current) {
+      const instVelY = clamp(deltaY / dt, -14, 14);
+      const instVelX = clamp(deltaX / dt, -10, 10);
+      rot.velY = rot.velY * 0.45 + instVelY * 0.55;
+      rot.velX = rot.velX * 0.45 + instVelX * 0.55;
+    }
+
+    rot.lastClientX = e.clientX;
+    rot.lastClientY = e.clientY;
+    rot.lastMoveTime = now;
+  };
+
+  const finishRotation = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rot = rotRef.current;
+    if (!rot.isInteracting || rot.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    rot.pointerId = null;
+    rot.isInteracting = false;
+    rot.lastInteractionEnd = performance.now();
+    setIsRotating(false);
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`relative flex items-center justify-center transition-opacity duration-300 ${
-        settled ? 'opacity-100' : 'opacity-0'
-      } ${className}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishRotation}
+      onPointerCancel={finishRotation}
+      className={`relative flex items-center justify-center select-none touch-none transition-opacity duration-300 ${
+        settled ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+      } ${isRotating ? 'cursor-grabbing' : 'cursor-grab'} ${className}`}
     >
       {!webglFailed ? (
         <canvas

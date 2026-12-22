@@ -269,24 +269,47 @@ export function HeroAsciiCanvas({
       }
     }, CYCLE_INTERVAL_MS);
 
-    // Pointer tilt + click impulse
+    // Pointer tilt + glyph hover wave + click impulse
     let targetTiltX = 0;
     let targetTiltY = 0;
     let currentTiltX = 0;
     let currentTiltY = 0;
     let spinVelocity = 0.65;
+    const pointerLocal = { x: 0, y: 0, active: false, strength: 0 };
 
-    const handlePointerMove = (e: PointerEvent) => {
+    const updatePointerFromClient = (clientX: number, clientY: number) => {
       const rect = stage.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      if (!rect.width || !rect.height) return;
+      const lx = clientX - rect.left;
+      const ly = clientY - rect.top;
+      const nx = (lx / rect.width) * 2 - 1;
+      const ny = (ly / rect.height) * 2 - 1;
       targetTiltY = nx * 0.45;
       targetTiltX = ny * 0.35;
+      pointerLocal.x = lx;
+      pointerLocal.y = ly;
+      pointerLocal.active = true;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      updatePointerFromClient(e.clientX, e.clientY);
     };
 
     const handlePointerLeave = () => {
       targetTiltX = 0;
       targetTiltY = 0;
+      pointerLocal.active = false;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (touch) updatePointerFromClient(touch.clientX, touch.clientY);
+    };
+
+    const handleTouchEnd = () => {
+      targetTiltX = 0;
+      targetTiltY = 0;
+      pointerLocal.active = false;
     };
 
     const handleClick = () => {
@@ -296,12 +319,22 @@ export function HeroAsciiCanvas({
 
     stage.addEventListener('pointermove', handlePointerMove);
     stage.addEventListener('pointerleave', handlePointerLeave);
+    stage.addEventListener('touchmove', handleTouchMove, { passive: true });
+    stage.addEventListener('touchend', handleTouchEnd, { passive: true });
     stage.addEventListener('click', handleClick);
 
-    const renderAscii = (now: number) => {
+    const renderAscii = (now: number, dt: number) => {
       const rect = stage.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
+
+      if (!prefersReducedMotion) {
+        const targetStrength = pointerLocal.active ? 1 : 0;
+        pointerLocal.strength +=
+          (targetStrength - pointerLocal.strength) * Math.min(1, dt * 10);
+      } else {
+        pointerLocal.strength = 0;
+      }
 
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
@@ -322,6 +355,8 @@ export function HeroAsciiCanvas({
           ? Math.min(1, (now - morphStartTime) / MORPH_DURATION_MS)
           : 1;
       const tickBucket = Math.floor(now / 45);
+      const hoverRadius = Math.max(70, Math.min(w, h) * 0.24);
+      const hoverActive = !prefersReducedMotion && pointerLocal.strength > 0.01;
 
       for (let y = 0; y < rows; y++) {
         const srcY = rows - 1 - y;
@@ -355,12 +390,46 @@ export function HeroAsciiCanvas({
             }
           }
 
+          let drawX = offsetX + x * CELL_W;
+          let drawY = py;
+          let hoverFalloff = 0;
+
+          if (hoverActive) {
+            const dx = drawX + CELL_W * 0.5 - pointerLocal.x;
+            const dy = drawY + CELL_H * 0.5 - pointerLocal.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < hoverRadius) {
+              hoverFalloff = (1 - dist / hoverRadius) * pointerLocal.strength;
+              const wave = Math.sin(dist * 0.14 - now * 0.01) * 0.5 + 0.5;
+              const push = hoverFalloff * (5.5 + wave * 4.5);
+              const invDist = dist > 0.001 ? 1 / dist : 0;
+              drawX += dx * invDist * push;
+              drawY += dy * invDist * push;
+
+              if (hoverFalloff > 0.18) {
+                const jitter = ((x * 11 + y * 17 + tickBucket) % 7) - 3;
+                charIdx = Math.max(1, Math.min(rampMax, charIdx + jitter));
+              }
+            }
+          }
+
           const ch = CHAR_RAMP[charIdx];
           if (ch === ' ') continue;
 
           asciiCtx.globalAlpha = cellAlpha;
           if (activePalette === 'glb' || activePalette === 'model') {
-            asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
+            if (hoverFalloff > 0.04) {
+              const targetR = lum > 0.55 ? 59 : 29;
+              const targetG = lum > 0.55 ? 130 : 94;
+              const targetB = lum > 0.55 ? 246 : 174;
+              const mix = Math.min(1, hoverFalloff * 1.15);
+              const outR = Math.round(r + (targetR - r) * mix);
+              const outG = Math.round(g + (targetG - g) * mix);
+              const outB = Math.round(b + (targetB - b) * mix);
+              asciiCtx.fillStyle = `rgb(${outR},${outG},${outB})`;
+            } else {
+              asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
+            }
           } else if (activePalette === 'accent') {
             if (lum > 0.62) {
               asciiCtx.fillStyle = '#F4F4F5';
@@ -379,7 +448,7 @@ export function HeroAsciiCanvas({
             }
           }
 
-          asciiCtx.fillText(ch, offsetX + x * CELL_W, py);
+          asciiCtx.fillText(ch, drawX, drawY);
         }
       }
       asciiCtx.globalAlpha = 1;
@@ -409,7 +478,7 @@ export function HeroAsciiCanvas({
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
       } else {
-        renderAscii(now);
+        renderAscii(now, dt);
       }
     };
 
@@ -441,6 +510,8 @@ export function HeroAsciiCanvas({
       ro.disconnect();
       stage.removeEventListener('pointermove', handlePointerMove);
       stage.removeEventListener('pointerleave', handlePointerLeave);
+      stage.removeEventListener('touchmove', handleTouchMove);
+      stage.removeEventListener('touchend', handleTouchEnd);
       stage.removeEventListener('click', handleClick);
       rt.dispose();
       renderer.dispose();
