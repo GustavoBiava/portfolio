@@ -340,7 +340,7 @@ export function ActiveStackModel3D({
     if (!ctx) return;
 
     const prefersReducedMotion = prefersReducedMotionRef.current;
-    const scratch = createSoftwareRenderScratch(2048);
+    const scratch = createSoftwareRenderScratch();
     let cssW = Math.max(120, Math.round(container.clientWidth));
     let cssH = Math.max(120, Math.round(container.clientHeight));
 
