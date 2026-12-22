@@ -1,3 +1,4 @@
+import { withBasePath } from '../lib/paths';
 import type { Locale } from './i18n';
 
 export interface ProjectItem {
@@ -34,7 +35,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       ],
       githubUrl: 'https://github.com/GustavoBiava/race-wiki-tcc',
       accentLabel: '01 · Fullstack',
-      image: '/projects/race-wiki.webp',
+      image: withBasePath('/projects/race-wiki.webp'),
     },
     {
       id: 'laurai',
@@ -46,7 +47,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['TypeScript', 'Clack', 'Claude Code'],
       githubUrl: 'https://github.com/GustavoBiava/LaurAI',
       accentLabel: '02 · CLI',
-      image: '/projects/node-sync-worker.webp',
+      image: withBasePath('/projects/node-sync-worker.webp'),
     },
     {
       id: 'auth-email-sender-rabbitmq',
@@ -58,7 +59,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'RabbitMQ', 'H2 Database', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/auth-email-sender-rabbitmq',
       accentLabel: '03 · Microsserviços',
-      image: '/projects/order-flow-api.webp',
+      image: withBasePath('/projects/order-flow-api.webp'),
     },
     {
       id: 'montpay',
@@ -69,7 +70,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'PostgreSQL', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/MontPay',
       accentLabel: '04 · Back-End',
-      image: '/projects/montpay.webp',
+      image: withBasePath('/projects/montpay.webp'),
     },
     {
       id: 'mercado-da-bola-msa',
@@ -81,7 +82,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['C#', '.NET'],
       githubUrl: 'https://github.com/GustavoBiava/mercado-da-bola-msa',
       accentLabel: '05 · Microsserviços',
-      image: '/projects/docker-dev-stack.webp',
+      image: withBasePath('/projects/docker-dev-stack.webp'),
     },
     {
       id: 'project-springboot3-jpa',
@@ -92,7 +93,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'H2 Database', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/project-springboot3-jpa',
       accentLabel: '06 · Back-End',
-      image: '/projects/jpa-spring.webp',
+      image: withBasePath('/projects/jpa-spring.webp'),
     },
     {
       id: 'project-springboot3-mongodb',
@@ -103,7 +104,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'MongoDB'],
       githubUrl: 'https://github.com/GustavoBiava/project-springboot3-mongodb',
       accentLabel: '07 · Back-End',
-      image: '/projects/mongo-db.webp',
+      image: withBasePath('/projects/mongo-db.webp'),
     },
   ],
   en: [
@@ -127,7 +128,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       ],
       githubUrl: 'https://github.com/GustavoBiava/race-wiki-tcc',
       accentLabel: '01 · Fullstack',
-      image: '/projects/race-wiki.webp',
+      image: withBasePath('/projects/race-wiki.webp'),
     },
     {
       id: 'laurai',
@@ -139,7 +140,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['TypeScript', 'Clack', 'Claude Code'],
       githubUrl: 'https://github.com/GustavoBiava/LaurAI',
       accentLabel: '02 · CLI',
-      image: '/projects/node-sync-worker.webp',
+      image: withBasePath('/projects/node-sync-worker.webp'),
     },
     {
       id: 'auth-email-sender-rabbitmq',
@@ -151,7 +152,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'RabbitMQ', 'H2 Database', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/auth-email-sender-rabbitmq',
       accentLabel: '03 · Microservices',
-      image: '/projects/order-flow-api.webp',
+      image: withBasePath('/projects/order-flow-api.webp'),
     },
     {
       id: 'montpay',
@@ -162,7 +163,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'PostgreSQL', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/MontPay',
       accentLabel: '04 · Back-End',
-      image: '/projects/montpay.webp',
+      image: withBasePath('/projects/montpay.webp'),
     },
     {
       id: 'mercado-da-bola-msa',
@@ -174,7 +175,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['C#', '.NET'],
       githubUrl: 'https://github.com/GustavoBiava/mercado-da-bola-msa',
       accentLabel: '05 · Microservices',
-      image: '/projects/docker-dev-stack.webp',
+      image: withBasePath('/projects/docker-dev-stack.webp'),
     },
     {
       id: 'project-springboot3-jpa',
@@ -185,7 +186,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'H2 Database', 'JPA/Hibernate'],
       githubUrl: 'https://github.com/GustavoBiava/project-springboot3-jpa',
       accentLabel: '06 · Back-End',
-      image: '/projects/jpa-spring.webp',
+      image: withBasePath('/projects/jpa-spring.webp'),
     },
     {
       id: 'project-springboot3-mongodb',
@@ -196,7 +197,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       tags: ['Java', 'Spring Boot', 'MongoDB'],
       githubUrl: 'https://github.com/GustavoBiava/project-springboot3-mongodb',
       accentLabel: '07 · Back-End',
-      image: '/projects/mongo-db.webp',
+      image: withBasePath('/projects/mongo-db.webp'),
     },
   ],
 };
