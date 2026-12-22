@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import {
   animate,
@@ -12,7 +13,6 @@ import {
 import type { MotionValue } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatedHeading } from './AnimatedHeading';
-import { ActiveStackModel3D } from './ActiveStackModel3D';
 import { MagneticButton } from './MagneticButton';
 import { useSectionGlow } from '@/hooks/useSectionGlow';
 import { useSmoothScroll } from './SmoothScrollProvider';
@@ -23,6 +23,11 @@ import type { Dictionary } from '@/data/i18n';
 interface StacksCarouselProps {
   copy: Dictionary['stacks'];
 }
+
+const ActiveStackModel3D = dynamic(
+  () => import('./ActiveStackModel3D').then((m) => m.ActiveStackModel3D),
+  { ssr: false }
+);
 
 function wrapSignedOffset(index: number, pos: number, total: number): number {
   const raw = (((index - pos) % total) + total) % total;
@@ -104,6 +109,7 @@ function StackBeltItem({
           <img
             src={stack.stackImagePath}
             alt={stack.name}
+            loading="lazy"
             draggable={false}
             className={`h-full w-full object-contain transition-opacity duration-300 ${
               isCenter && settled ? 'opacity-0' : 'opacity-100'

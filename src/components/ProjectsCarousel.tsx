@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import {
   motion,
@@ -17,9 +18,13 @@ import { MagneticButton } from './MagneticButton';
 import { ReactiveCard } from './ReactiveCard';
 import { useSectionGlow } from '@/hooks/useSectionGlow';
 import { useSmoothScroll } from './SmoothScrollProvider';
-import { ProjectDetailModal } from './ProjectDetailModal';
 import type { ProjectItem } from '@/data/projects';
 import type { Dictionary } from '@/data/i18n';
+
+const ProjectDetailModal = dynamic(
+  () => import('./ProjectDetailModal').then((m) => m.ProjectDetailModal),
+  { ssr: false }
+);
 
 interface ProjectsCarouselProps {
   copy: Dictionary['projects'];
@@ -159,6 +164,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
+  const [hasOpenedModal, setHasOpenedModal] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -347,6 +353,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const handleOpenProject = (project: ProjectItem) => {
     if (suppressClickRef.current) return;
     setHoveredId(null);
+    setHasOpenedModal(true);
     setSelectedProject(project);
   };
 
@@ -447,11 +454,13 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
         </div>
       </div>
 
-      <ProjectDetailModal
-        project={selectedProject}
-        copy={copy}
-        onClose={() => setSelectedProject(null)}
-      />
+      {hasOpenedModal && (
+        <ProjectDetailModal
+          project={selectedProject}
+          copy={copy}
+          onClose={() => setSelectedProject(null)}
+        />
+      )}
     </section>
   );
 }

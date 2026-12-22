@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { dictionaries } from '@/data/i18n';
 import type { Locale } from '@/data/i18n';
 import { experiencesByLocale } from '@/data/experience';
@@ -11,8 +12,12 @@ import { ExperienceSection } from './ExperienceSection';
 import { StacksCarousel } from './StacksCarousel';
 import { ProjectsCarousel } from './ProjectsCarousel';
 import { Footer } from './Footer';
-import { ContactFab } from './ContactFab';
 import { SmoothScrollProvider } from './SmoothScrollProvider';
+
+const ContactFab = dynamic(
+  () => import('./ContactFab').then((m) => m.ContactFab),
+  { ssr: false }
+);
 
 interface PortfolioViewProps {
   locale: Locale;

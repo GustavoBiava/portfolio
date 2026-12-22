@@ -24,7 +24,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '01 · Fullstack',
-      image: '/projects/telemetry-hub.jpg',
+      image: '/projects/telemetry-hub.webp',
     },
     {
       id: 'order-flow-api',
@@ -36,7 +36,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '02 · Back-End',
-      image: '/projects/order-flow-api.jpg',
+      image: '/projects/order-flow-api.webp',
     },
     {
       id: 'node-sync-worker',
@@ -48,7 +48,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '03 · Automação',
-      image: '/projects/node-sync-worker.jpg',
+      image: '/projects/node-sync-worker.webp',
     },
     {
       id: 'ui-grid-kit',
@@ -60,7 +60,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '04 · Front-End',
-      image: '/projects/ui-grid-kit.jpg',
+      image: '/projects/ui-grid-kit.webp',
     },
     {
       id: 'docker-dev-stack',
@@ -72,7 +72,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '05 · Infra',
-      image: '/projects/docker-dev-stack.jpg',
+      image: '/projects/docker-dev-stack.webp',
     },
   ],
   en: [
@@ -86,7 +86,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '01 · Fullstack',
-      image: '/projects/telemetry-hub.jpg',
+      image: '/projects/telemetry-hub.webp',
     },
     {
       id: 'order-flow-api',
@@ -98,7 +98,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '02 · Back-End',
-      image: '/projects/order-flow-api.jpg',
+      image: '/projects/order-flow-api.webp',
     },
     {
       id: 'node-sync-worker',
@@ -110,7 +110,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '03 · Automation',
-      image: '/projects/node-sync-worker.jpg',
+      image: '/projects/node-sync-worker.webp',
     },
     {
       id: 'ui-grid-kit',
@@ -122,7 +122,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '04 · Front-End',
-      image: '/projects/ui-grid-kit.jpg',
+      image: '/projects/ui-grid-kit.webp',
     },
     {
       id: 'docker-dev-stack',
@@ -134,7 +134,7 @@ export const projectsByLocale: Record<Locale, ProjectItem[]> = {
       githubUrl: 'https://github.com/gustavobiava',
       demoUrl: 'https://github.com/gustavobiava',
       accentLabel: '05 · Infra',
-      image: '/projects/docker-dev-stack.jpg',
+      image: '/projects/docker-dev-stack.webp',
     },
   ],
 };

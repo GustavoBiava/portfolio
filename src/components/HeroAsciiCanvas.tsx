@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stacks } from '@/data/stacks';
 import { isWebGLAvailable } from '@/lib/webgl';
+import { loadGlbWithSharedBuffer } from '@/lib/glbLoader';
 
 export type AsciiPalette = 'glb' | 'model' | 'zinc' | 'accent';
 export type HeroRenderMode = 'ascii' | 'mesh';
@@ -29,6 +29,7 @@ const CELL_H = 11;
 const MIN_RAMP_IDX = 7;
 const CYCLE_INTERVAL_MS = 4500;
 const MORPH_DURATION_MS = 520;
+const ASCII_FRAME_INTERVAL_MS = 1000 / 30;
 
 export function HeroAsciiCanvas({
   palette = 'glb',
@@ -175,7 +176,6 @@ export function HeroAsciiCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
 
-    const loader = hasWebGL ? new GLTFLoader() : null;
     const modelCache = new Map<string, THREE.Group>();
     const imageCache = new Map<string, HTMLImageElement>();
     const failedSlugs = new Set<string>();
@@ -194,33 +194,27 @@ export function HeroAsciiCanvas({
       return wrapper;
     };
 
-    const loadStackModel = (slug: string, glbPath: string): Promise<THREE.Group | null> => {
-      if (!loader) return Promise.resolve(null);
+    const loadStackModel = async (
+      slug: string,
+      glbPath: string
+    ): Promise<THREE.Group | null> => {
+      if (!hasWebGL) return null;
       if (modelCache.has(slug)) {
-        return Promise.resolve(modelCache.get(slug)!.clone());
+        return modelCache.get(slug)!.clone();
       }
       if (failedSlugs.has(slug)) {
-        return Promise.resolve(null);
+        return null;
       }
-      return new Promise((resolve) => {
-        loader.load(
-          glbPath,
-          (gltf) => {
-            if (disposed) {
-              resolve(null);
-              return;
-            }
-            const normalized = normalizeModel(gltf.scene);
-            modelCache.set(slug, normalized);
-            resolve(normalized.clone());
-          },
-          undefined,
-          () => {
-            failedSlugs.add(slug);
-            resolve(null);
-          }
-        );
-      });
+      try {
+        const gltf = await loadGlbWithSharedBuffer(glbPath);
+        if (disposed) return null;
+        const normalized = normalizeModel(gltf.scene);
+        modelCache.set(slug, normalized);
+        return normalized.clone();
+      } catch {
+        failedSlugs.add(slug);
+        return null;
+      }
     };
 
     const loadStackImage2D = (
@@ -254,6 +248,21 @@ export function HeroAsciiCanvas({
     let hasInitialModel = false;
     let morphStartTime = 0;
 
+    const prefetchNextStack = (currentIdx: number) => {
+      if (disposed || stacks.length <= 1) return;
+      const nextIdx = (currentIdx + 1) % stacks.length;
+      const nextStack = stacks[nextIdx];
+      if (!nextStack || failedSlugs.has(nextStack.slug)) return;
+
+      if (hasWebGL) {
+        if (!modelCache.has(nextStack.slug)) {
+          void loadStackModel(nextStack.slug, nextStack.glbPath);
+        }
+      } else if (!imageCache.has(nextStack.slug)) {
+        void loadStackImage2D(nextStack.slug, nextStack.stackImagePath);
+      }
+    };
+
     const showStackByIndex = async (idx: number) => {
       const target = stacks[idx];
       if (!target) return;
@@ -271,6 +280,7 @@ export function HeroAsciiCanvas({
           hasInitialModel = true;
           setActiveIndex(idx);
           activeIndexRef.current = idx;
+          prefetchNextStack(idx);
         }
         return;
       }
@@ -289,6 +299,7 @@ export function HeroAsciiCanvas({
         hasInitialModel = true;
         setActiveIndex(idx);
         activeIndexRef.current = idx;
+        prefetchNextStack(idx);
       }
     };
 
@@ -298,16 +309,6 @@ export function HeroAsciiCanvas({
         const springIdx = stacks.findIndex((s) => s.slug === 'spring-boot');
         if (springIdx >= 0) {
           await showStackByIndex(springIdx);
-        }
-      }
-      for (const s of stacks) {
-        if (disposed) break;
-        if (hasWebGL) {
-          if (!modelCache.has(s.slug) && !failedSlugs.has(s.slug)) {
-            await loadStackModel(s.slug, s.glbPath);
-          }
-        } else if (!imageCache.has(s.slug) && !failedSlugs.has(s.slug)) {
-          await loadStackImage2D(s.slug, s.stackImagePath);
         }
       }
     })();
@@ -488,13 +489,10 @@ export function HeroAsciiCanvas({
           const ch = CHAR_RAMP[charIdx];
           if (ch === ' ') continue;
 
-          asciiCtx.globalAlpha = cellAlpha;
-          if (hoverFalloff > 0.08) {
-            asciiCtx.shadowColor = 'rgba(96, 165, 250, 0.75)';
-            asciiCtx.shadowBlur = 4 + hoverFalloff * 8;
-          } else {
-            asciiCtx.shadowBlur = 0;
-          }
+          asciiCtx.globalAlpha =
+            hoverFalloff > 0.08
+              ? Math.min(1, cellAlpha + hoverFalloff * 0.25)
+              : cellAlpha;
 
           if (activePalette === 'glb' || activePalette === 'model') {
             const boost = 1.18;
@@ -513,7 +511,7 @@ export function HeroAsciiCanvas({
               const targetR = boostedLum > 0.72 ? 255 : boostedLum > 0.4 ? 147 : 96;
               const targetG = boostedLum > 0.72 ? 255 : boostedLum > 0.4 ? 197 : 165;
               const targetB = boostedLum > 0.72 ? 255 : 250;
-              const mix = Math.min(0.85, hoverFalloff * 0.85);
+              const mix = Math.min(0.9, hoverFalloff * 0.9);
               const outR = Math.round(baseR + (targetR - baseR) * mix);
               const outG = Math.round(baseG + (targetG - baseG) * mix);
               const outB = Math.round(baseB + (targetB - baseB) * mix);
@@ -522,31 +520,31 @@ export function HeroAsciiCanvas({
               asciiCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
             }
           } else if (activePalette === 'accent') {
-            if (hoverFalloff > 0.55 || boostedLum > 0.68) {
-              asciiCtx.fillStyle = hoverFalloff > 0.2 ? '#FFFFFF' : '#F4F4F5';
-            } else if (hoverFalloff > 0.2 || boostedLum > 0.34) {
+            if (hoverFalloff > 0.5 || boostedLum > 0.68) {
+              asciiCtx.fillStyle = hoverFalloff > 0.15 ? '#FFFFFF' : '#F4F4F5';
+            } else if (hoverFalloff > 0.18 || boostedLum > 0.34) {
               asciiCtx.fillStyle = hoverFalloff > 0.08 ? '#93c5fd' : '#60a5fa';
             } else {
-              asciiCtx.fillStyle = '#3b82f6';
+              asciiCtx.fillStyle = hoverFalloff > 0.04 ? '#256ec7' : '#1d5eae';
             }
           } else {
-            if (hoverFalloff > 0.5 || boostedLum > 0.68) {
-              asciiCtx.fillStyle = hoverFalloff > 0.2 ? '#FFFFFF' : '#F4F4F5';
+            if (hoverFalloff > 0.45 || boostedLum > 0.68) {
+              asciiCtx.fillStyle = hoverFalloff > 0.15 ? '#FFFFFF' : '#F4F4F5';
             } else if (hoverFalloff > 0.15 || boostedLum > 0.34) {
               asciiCtx.fillStyle = hoverFalloff > 0.08 ? '#E4E4E7' : '#D4D4D8';
             } else {
-              asciiCtx.fillStyle = '#71717A';
+              asciiCtx.fillStyle = hoverFalloff > 0.04 ? '#A1A1AA' : '#71717A';
             }
           }
 
           asciiCtx.fillText(ch, drawX, drawY);
         }
       }
-      asciiCtx.shadowBlur = 0;
       asciiCtx.globalAlpha = 1;
     };
 
     let spinAngle2D = 0;
+    let lastAsciiRenderTime = 0;
 
     const tick = (now: number) => {
       if (disposed || !isInView) {
@@ -576,14 +574,28 @@ export function HeroAsciiCanvas({
         if (renderModeRef.current === 'mesh') {
           renderer.setRenderTarget(null);
           renderer.render(scene, camera);
-        } else {
+        } else if (now - lastAsciiRenderTime >= ASCII_FRAME_INTERVAL_MS) {
+          const asciiDt =
+            lastAsciiRenderTime > 0
+              ? Math.min((now - lastAsciiRenderTime) / 1000, 0.1)
+              : dt;
+          lastAsciiRenderTime = now;
           renderer.setRenderTarget(rt);
           renderer.render(scene, camera);
           renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, pixelBuffer);
           renderer.setRenderTarget(null);
-          renderAsciiFromPixels(pixelBuffer, true, now, dt);
+          renderAsciiFromPixels(pixelBuffer, true, now, asciiDt);
         }
-      } else if (sampleCtx && activeImage2D) {
+      } else if (
+        sampleCtx &&
+        activeImage2D &&
+        now - lastAsciiRenderTime >= ASCII_FRAME_INTERVAL_MS
+      ) {
+        const asciiDt =
+          lastAsciiRenderTime > 0
+            ? Math.min((now - lastAsciiRenderTime) / 1000, 0.1)
+            : dt;
+        lastAsciiRenderTime = now;
         sampleCtx.clearRect(0, 0, cols, rows);
         sampleCtx.save();
         sampleCtx.translate(cols * 0.5 + currentTiltY * 2.5, rows * 0.5 + currentTiltX * 2.5);
@@ -608,7 +620,7 @@ export function HeroAsciiCanvas({
         sampleCtx.restore();
 
         const imgData = sampleCtx.getImageData(0, 0, cols, rows).data;
-        renderAsciiFromPixels(imgData, false, now, dt);
+        renderAsciiFromPixels(imgData, false, now, asciiDt);
       }
     };
 

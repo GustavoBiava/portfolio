@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isWebGLAvailable } from '@/lib/webgl';
+import { loadGlbWithSharedBuffer } from '@/lib/glbLoader';
 import {
   createSoftwareRenderScratch,
   loadSoftwareGlbModel,
@@ -180,23 +180,15 @@ export function ActiveStackModel3D({
     resizeObserver.observe(container);
 
     let isVisible = true;
-    const io = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(container);
-
     let rafId = 0;
     let lastTime = performance.now();
 
     const animate = (now: number) => {
-      rafId = window.requestAnimationFrame(animate);
       if (!isVisible) {
-        lastTime = now;
+        rafId = 0;
         return;
       }
+      rafId = window.requestAnimationFrame(animate);
 
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
@@ -211,6 +203,22 @@ export function ActiveStackModel3D({
 
       renderer.render(scene, camera);
     };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries[0]?.isIntersecting ?? true;
+        isVisible = nextVisible;
+        if (isVisible && rafId === 0) {
+          lastTime = performance.now();
+          rafId = window.requestAnimationFrame(animate);
+        } else if (!isVisible && rafId !== 0) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(container);
 
     rafId = window.requestAnimationFrame(animate);
 
@@ -293,10 +301,8 @@ export function ActiveStackModel3D({
     }
 
     let cancelled = false;
-    const loader = new GLTFLoader();
-    loader.load(
-      glbPath,
-      (gltf) => {
+    loadGlbWithSharedBuffer(glbPath)
+      .then((gltf) => {
         if (cancelled) return;
         const root = gltf.scene;
         const box = new THREE.Box3().setFromObject(root);
@@ -318,12 +324,10 @@ export function ActiveStackModel3D({
         wrapper.add(root);
         modelCacheRef.current.set(slug, wrapper);
         attachGroup(wrapper);
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         if (!cancelled) setUseSoftwareRenderer(true);
-      }
-    );
+      });
 
     return () => {
       cancelled = true;
@@ -359,23 +363,15 @@ export function ActiveStackModel3D({
     resizeObserver.observe(container);
 
     let isVisible = true;
-    const io = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(container);
-
     let rafId = 0;
     let lastTime = performance.now();
 
     const animateSoftware = (now: number) => {
-      rafId = window.requestAnimationFrame(animateSoftware);
       if (!isVisible) {
-        lastTime = now;
+        rafId = 0;
         return;
       }
+      rafId = window.requestAnimationFrame(animateSoftware);
 
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
@@ -403,6 +399,22 @@ export function ActiveStackModel3D({
         renderSoftwareGlbMesh(ctx, cssW, cssH, mesh, rot.x, rot.y, scratch);
       }
     };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries[0]?.isIntersecting ?? true;
+        isVisible = nextVisible;
+        if (isVisible && rafId === 0) {
+          lastTime = performance.now();
+          rafId = window.requestAnimationFrame(animateSoftware);
+        } else if (!isVisible && rafId !== 0) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(container);
 
     rafId = window.requestAnimationFrame(animateSoftware);
     return () => {
