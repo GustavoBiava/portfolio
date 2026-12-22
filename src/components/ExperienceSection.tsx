@@ -75,17 +75,17 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
     <section
       ref={sectionRef}
       id="experiencia"
-      className="w-full border-y border-[#27272A] bg-[#0D0D10] py-20 sm:py-24"
+      className="w-full border-y border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
     >
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <AnimatedHeading
           as="h2"
-          className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl"
+          className="text-4xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-5xl lg:text-6xl"
         >
           {title}
         </AnimatedHeading>
 
-        <div ref={timelineRef} className="relative mt-10 pl-7 sm:pl-9">
+        <div ref={timelineRef} className="relative mt-14 pl-7 sm:pl-10">
           {/* Vertical timeline line drawn on scroll */}
           <div
             ref={lineRef}
@@ -98,12 +98,12 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
               <article
                 key={item.id}
                 data-exp-card
-                className="relative rounded-[12px] border border-[#27272A] bg-[#111114] p-5 sm:p-6"
+                className="relative rounded-[12px] border border-[#27272A] bg-[#111114] p-6 sm:p-8"
               >
                 {/* Timeline circular marker */}
                 <span
                   aria-hidden="true"
-                  className={`absolute top-6 -left-[29px] h-3.5 w-3.5 rounded-full border-2 sm:-left-[37px] ${
+                  className={`absolute top-7 -left-[29px] h-3.5 w-3.5 rounded-full border-2 sm:-left-[41px] ${
                     item.current
                       ? 'border-[#1d5eae] bg-[#1d5eae]'
                       : 'border-[#3F3F46] bg-[#0D0D10]'
@@ -111,7 +111,7 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
                 />
 
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                  <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                  <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#F4F4F5] sm:text-2xl">
                     {item.role}
                   </h3>
                   <span className="tabular-nums text-xs font-medium text-[#71717A] sm:text-sm">
@@ -119,11 +119,11 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
                   </span>
                 </div>
 
-                <p className="mt-1 text-sm font-medium text-[#1d5eae]">
+                <p className="mt-1.5 text-sm font-medium text-[#1d5eae] sm:text-base">
                   {item.company}
                 </p>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA]">
+                <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
                   {item.summary}
                 </p>
               </article>

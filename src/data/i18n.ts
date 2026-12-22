@@ -27,6 +27,11 @@ export interface Dictionary {
     prevLabel: string;
     nextLabel: string;
     carouselLabel: string;
+    proficiencyLabel: string;
+    levels: {
+      intermediate: string;
+      advanced: string;
+    };
   };
   projects: {
     title: string;
@@ -87,6 +92,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       prevLabel: 'Stack anterior',
       nextLabel: 'Próxima stack',
       carouselLabel: 'Carrossel de tecnologias',
+      proficiencyLabel: 'Proficiência',
+      levels: {
+        intermediate: 'Intermediário',
+        advanced: 'Avançado',
+      },
     },
     projects: {
       title: 'Projetos',
@@ -145,6 +155,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       prevLabel: 'Previous stack',
       nextLabel: 'Next stack',
       carouselLabel: 'Technology stack carousel',
+      proficiencyLabel: 'Proficiency',
+      levels: {
+        intermediate: 'Intermediate',
+        advanced: 'Advanced',
+      },
     },
     projects: {
       title: 'Projects',

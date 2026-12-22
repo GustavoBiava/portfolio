@@ -8,7 +8,7 @@ interface FooterProps {
 export function Footer({ copy }: FooterProps) {
   return (
     <footer className="w-full border-t border-[#27272A] bg-[#09090B] py-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-5 text-xs text-[#A1A1AA] sm:flex-row sm:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-5 text-xs text-[#A1A1AA] sm:flex-row sm:px-8">
         <span className="tabular-nums">{copy.rights}</span>
         <div className="flex items-center gap-6">
           <a

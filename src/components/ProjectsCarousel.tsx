@@ -74,13 +74,13 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   return (
     <section
       id="projetos"
-      className="w-full overflow-x-clip border-t border-[#27272A] bg-[#0D0D10] py-20 sm:py-24"
+      className="w-full overflow-x-clip border-t border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
     >
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-4">
           <AnimatedHeading
             as="h2"
-            className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl"
+            className="text-4xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-5xl lg:text-6xl"
           >
             {copy.title}
           </AnimatedHeading>
@@ -90,17 +90,17 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
               type="button"
               onClick={goPrev}
               aria-label={copy.prevLabel}
-              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
             >
-              <ChevronLeft size={18} aria-hidden="true" />
+              <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={goNext}
               aria-label={copy.nextLabel}
-              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
             >
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
             if (dx > 40) goPrev();
             else if (dx < -40) goNext();
           }}
-          className="mt-10 grid grid-cols-1 gap-5 select-none will-change-transform sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-14 grid grid-cols-1 gap-6 select-none will-change-transform sm:grid-cols-2 lg:grid-cols-4"
         >
           {visibleProjects.map((project) => {
             const isActive =
@@ -180,16 +180,16 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                   className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
                 >
                   {/* 4/3 thumbnail (static in carousel with subtle CSS transition) */}
-                  <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
+                  <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
                     {thumbContent}
                   </div>
 
-                  <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">
-                    <span className="truncate text-sm font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                  <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
+                    <span className="truncate text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
                       {project.title}
                     </span>
                     <ArrowUpRight
-                      size={16}
+                      size={18}
                       className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
                       aria-hidden="true"
                     />

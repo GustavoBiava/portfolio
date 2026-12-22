@@ -5,11 +5,31 @@ import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
-import { DistortionWave } from 'distortion-waves';
+import { DistortionWave, hexToRgb } from 'distortion-waves';
 import { ThinkingOrb } from 'thinking-orbs';
 import { AnimatedHeading } from './AnimatedHeading';
 import { languageGateCopy } from '@/data/i18n';
 import type { Locale } from '@/data/i18n';
+
+const DARK_WAVE_PALETTE = {
+  colors: [hexToRgb('#09090B'), hexToRgb('#132d52'), hexToRgb('#1d5eae')],
+  ahead: hexToRgb('#132d52'),
+  behind: hexToRgb('#09090B'),
+};
+
+const DARK_WAVE_STYLE = {
+  anticipation: 0.05,
+  travel: 0.36,
+  launchGap: 0,
+  linger: 0,
+  rimFade: 0.1,
+  rimStrength: 0.18,
+  hairlineWhite: 0,
+  hairlineOpacity: 0,
+  hairlineLinger: 0,
+  hairlineFade: 0.05,
+  particleLife: 0.35,
+};
 
 export function LanguageGate() {
   const router = useRouter();
@@ -50,7 +70,7 @@ export function LanguageGate() {
     setWaveSource(sourceEl);
     setNavigatingTo(locale);
 
-    const fallbackMs = prefersReducedMotion ? 160 : 950;
+    const fallbackMs = prefersReducedMotion ? 160 : 600;
     fallbackTimerRef.current = window.setTimeout(() => {
       completeNavigation(locale);
     }, fallbackMs);
@@ -184,7 +204,8 @@ export function LanguageGate() {
     <DistortionWave
       revealed={navigatingTo !== null}
       type="center"
-      palette="#1d5eae"
+      palette={DARK_WAVE_PALETTE}
+      waveStyle={DARK_WAVE_STYLE}
       source={waveSource}
       reducedMotion="system"
       revealedContent={<div className="min-h-[100svh] w-full bg-[#09090B]" />}
