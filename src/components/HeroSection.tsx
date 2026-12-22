@@ -173,22 +173,22 @@ export function HeroSection({ copy }: HeroSectionProps) {
           <HeroNameTitle
             text={copy.name}
             delay={0.05}
-            className="mt-4 text-[clamp(3.5rem,8vw,7.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[#F4F4F5]"
+            className="mt-2 sm:mt-4 text-[clamp(3.5rem,8vw,7.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[#F4F4F5]"
           />
           <AnimatedHeading
             as="p"
             triggerOnMount
             delay={0.14}
-            className="mt-6 text-2xl font-medium tracking-[-0.02em] text-[#1d5eae] sm:text-3xl"
+            className="mt-3 sm:mt-6 text-2xl font-medium tracking-[-0.02em] text-[#1d5eae] sm:text-3xl"
           >
             {copy.role}
           </AnimatedHeading>
           <div ref={ctaRef} className="mt-8">
-            <MagneticButton className="inline-block">
+            <MagneticButton className="block w-full sm:inline-block sm:w-auto">
               <a
                 href={copy.cvHref}
                 download={copy.cvDownloadName}
-                className="inline-flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-[#09090B]/80 px-5 py-3 text-sm font-medium tracking-[-0.01em] text-[#F4F4F5] transition-colors duration-200 hover:border-[#1d5eae] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5eae]"
+                className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-zinc-800 bg-[#09090B]/80 px-5 py-3 text-sm font-medium tracking-[-0.01em] text-[#F4F4F5] transition-colors duration-200 hover:border-[#1d5eae] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5eae] sm:inline-flex sm:w-auto"
               >
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{copy.cvLabel}</span>
