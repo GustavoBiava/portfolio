@@ -137,9 +137,9 @@
     - Item central: nome + barra discreta `#1d5eae` + rótulo traduzido (`Intermediário` / `Avançado` em PT; `Intermediate` / `Advanced` em EN).
     - Itens vizinhos: barra mini discreta indicando o nível.
   - Leve parallax/skew reativo à velocidade do `Lenis` (`±2deg` clampado).
-- **`ProjectsCarousel.tsx` (v5.1 — trilha contínua física)**:
-  - Container `max-w-7xl`, glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos (`4` visíveis desktop, `2` tablet, `1` mobile), `skewY` clampado via `Lenis`.
-  - **Drag físico contínuo igual Stacks**: usar `useMotionValue` + `useSpring` (GPU) no deslocamento horizontal — os cards acompanham o ponteiro em tempo real durante o arraste, com **inércia/momentum ao soltar + snap elástico (`framer-motion` spring)** para o slot mais próximo (sem troca seca no `pointerUp`). Loop contínuo ou clamp suave; setas `<` `>` **magnéticas** e teclado (`ArrowLeft`/`ArrowRight`).
+- **`ProjectsCarousel.tsx` (v5.3 — esteira infinita física igual Stacks)**:
+  - Container `max-w-7xl` com clip reto (`overflow-hidden`, zero `mask-image` lateral — cards `100%` nítidos em repouso; fade suave apenas no card entrando/saindo durante o movimento), glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos (`4` visíveis desktop, `2` tablet, `1` mobile), `skewY` clampado via `Lenis`.
+  - **Drag físico contínuo igual Stacks**: usar `trackPos = useMotionValue(0)` + `animate(trackPos, target, spring + velocity)` (GPU, **sem `useSpring(rawPos)`**) — acompanhamento **`1:1` sem lag** durante o arraste, cancela inércia ao tocar (`pointerDown`), **momentum real ao soltar + snap elástico** para o slot mais próximo e **`wrapSlotOffset` simétrico dos 2 lados** (p/ `total = 7`, sem *pop* em flick rápido em qualquer direção). Setas `<` `>` **magnéticas** e teclado (`ArrowLeft`/`ArrowRight`).
   - **Gesto click vs drag**: abrir `ProjectDetailModal` **somente se deslocamento total do ponteiro `< 6px`** (arrastar nunca dispara o modal acidentalmente).
   - **`border-beam` protagonista** + **borda spotlight + tilt 3D spring + brilho interno** (`ReactiveCard`) no hover/foco (zero `img-fx`).
 - **`ProjectDetailModal.tsx`**: transição **Motion spring** (`AnimatePresence`), banner estático (sem `img-fx`), fechamento via `Esc`, `X` e backdrop.

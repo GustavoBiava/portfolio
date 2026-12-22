@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import {
+  animate,
   motion,
   useMotionValue,
   useReducedMotion,
-  useSpring,
   useTransform,
 } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
@@ -34,9 +34,15 @@ interface ProjectsCarouselProps {
 const CARD_GAP = 24;
 const DRAG_THRESHOLD_PX = 6;
 
-function wrapSlotOffset(index: number, pos: number, total: number): number {
+function wrapSlotOffset(
+  index: number,
+  pos: number,
+  total: number,
+  visibleCount: number
+): number {
   const raw = (((index - pos) % total) + total) % total;
-  return raw >= total - 1 ? raw - total : raw;
+  const rightLimit = visibleCount + Math.max(1, (total - visibleCount) / 2);
+  return raw >= rightLimit ? raw - total : raw;
 }
 
 interface ProjectBeltCardProps {
@@ -67,12 +73,12 @@ function ProjectBeltCard({
   onHoverChange,
 }: ProjectBeltCardProps) {
   const x = useTransform(trackPos, (pos) => {
-    const offset = wrapSlotOffset(index, pos, total);
+    const offset = wrapSlotOffset(index, pos, total, visibleCount);
     return offset * stepPx;
   });
 
   const opacity = useTransform(trackPos, (pos) => {
-    const offset = wrapSlotOffset(index, pos, total);
+    const offset = wrapSlotOffset(index, pos, total, visibleCount);
     if (offset >= 0 && offset <= visibleCount - 1) return 1;
     if (offset < 0) return Math.max(0, 1 + offset);
     if (offset > visibleCount - 1) {
@@ -168,12 +174,9 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const rawPos = useMotionValue(0);
-  const trackPos = useSpring(rawPos, {
-    stiffness: 260,
-    damping: 28,
-    mass: 0.85,
-  });
+  const trackPos = useMotionValue(0);
+  const targetPosRef = useRef(0);
+  const animControlsRef = useRef<ReturnType<typeof animate> | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
 
@@ -246,6 +249,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
 
   useEffect(() => {
     return () => {
+      animControlsRef.current?.stop();
       if (suppressTimerRef.current !== null) {
         window.clearTimeout(suppressTimerRef.current);
       }
@@ -260,19 +264,32 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const stepPx = cardWidth + CARD_GAP;
   const trackHeight = Math.round(cardWidth * 0.75 + 78);
 
-  const snapTo = (target: number) => {
-    rawPos.set(target);
+  const animateToPos = (target: number, velocityItemsPerSec = 0) => {
+    targetPosRef.current = target;
+    animControlsRef.current?.stop();
+
     if (prefersReducedMotion) {
-      trackPos.jump(target);
+      trackPos.set(target);
+      return;
     }
+
+    animControlsRef.current = animate(trackPos, target, {
+      type: 'spring',
+      stiffness: 240,
+      damping: 26,
+      mass: 0.9,
+      velocity: velocityItemsPerSec,
+    });
   };
 
   const stepBy = (delta: number) => {
-    snapTo(Math.round(rawPos.get()) + delta);
+    animateToPos(Math.round(targetPosRef.current) + delta);
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    animControlsRef.current?.stop();
+    targetPosRef.current = trackPos.get();
     if (suppressTimerRef.current !== null) {
       window.clearTimeout(suppressTimerRef.current);
       suppressTimerRef.current = null;
@@ -284,7 +301,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startPos: rawPos.get(),
+      startPos: trackPos.get(),
       lastX: e.clientX,
       lastTime: now,
       velocityPx: 0,
@@ -316,11 +333,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     drag.lastX = e.clientX;
     drag.lastTime = now;
 
-    const nextPos = drag.startPos - dx / stepPx;
-    rawPos.set(nextPos);
-    if (prefersReducedMotion) {
-      trackPos.jump(nextPos);
-    }
+    trackPos.set(drag.startPos - dx / stepPx);
   };
 
   const finishDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
@@ -344,10 +357,11 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
       suppressTimerRef.current = null;
     }, 60);
 
-    const currentPos = rawPos.get();
+    const currentPos = trackPos.get();
     const velocityItems = -drag.velocityPx / stepPx;
-    const snapped = Math.round(currentPos + velocityItems * 0.14);
-    snapTo(snapped);
+    const projected = currentPos + velocityItems * 0.14;
+    const snapped = Math.round(projected);
+    animateToPos(snapped, velocityItems);
   };
 
   const handleOpenProject = (project: ProjectItem) => {
