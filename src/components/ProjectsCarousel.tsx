@@ -31,18 +31,11 @@ interface ProjectsCarouselProps {
   items: ProjectItem[];
 }
 
-const CARD_GAP = 24;
 const DRAG_THRESHOLD_PX = 6;
 
-function wrapSlotOffset(
-  index: number,
-  pos: number,
-  total: number,
-  visibleCount: number
-): number {
+function wrapSignedOffset(index: number, pos: number, total: number): number {
   const raw = (((index - pos) % total) + total) % total;
-  const rightLimit = visibleCount + Math.max(1, (total - visibleCount) / 2);
-  return raw >= rightLimit ? raw - total : raw;
+  return raw > total / 2 ? raw - total : raw;
 }
 
 interface ProjectBeltCardProps {
@@ -52,11 +45,12 @@ interface ProjectBeltCardProps {
   trackPos: MotionValue<number>;
   cardWidth: number;
   stepPx: number;
-  visibleCount: number;
-  isActive: boolean;
+  isMobile: boolean;
+  isCenter: boolean;
+  isBeamActive: boolean;
   openDetailsLabel: string;
+  onSelect: (offset: number) => void;
   onOpen: (project: ProjectItem) => void;
-  onHoverChange: (id: string | null) => void;
 }
 
 function ProjectBeltCard({
@@ -66,35 +60,51 @@ function ProjectBeltCard({
   trackPos,
   cardWidth,
   stepPx,
-  visibleCount,
-  isActive,
+  isMobile,
+  isCenter,
+  isBeamActive,
   openDetailsLabel,
+  onSelect,
   onOpen,
-  onHoverChange,
 }: ProjectBeltCardProps) {
   const x = useTransform(trackPos, (pos) => {
-    const offset = wrapSlotOffset(index, pos, total, visibleCount);
+    const offset = wrapSignedOffset(index, pos, total);
     return offset * stepPx;
   });
 
+  const scale = useTransform(trackPos, (pos) => {
+    const dist = Math.abs(wrapSignedOffset(index, pos, total));
+    if (dist <= 1) return 1 - dist * 0.24;
+    if (dist <= 2) return 0.76 - (dist - 1) * 0.16;
+    return Math.max(0.5, 0.6 - (dist - 2) * 0.1);
+  });
+
   const opacity = useTransform(trackPos, (pos) => {
-    const offset = wrapSlotOffset(index, pos, total, visibleCount);
-    if (offset >= 0 && offset <= visibleCount - 1) return 1;
-    if (offset < 0) return Math.max(0, 1 + offset);
-    if (offset > visibleCount - 1) {
-      return Math.max(0, 1 - (offset - (visibleCount - 1)));
+    const dist = Math.abs(wrapSignedOffset(index, pos, total));
+    if (isMobile) {
+      if (dist <= 1) return 1 - dist * 0.34;
+      if (dist >= 1.65) return 0;
+      return Math.max(0, 0.66 * (1 - (dist - 1) / 0.65));
     }
-    return 0;
+    if (dist <= 1) return 1 - dist * 0.32;
+    if (dist <= 2) return 0.68 - (dist - 1) * 0.3;
+    if (dist >= 2.75) return 0;
+    return Math.max(0, 0.38 * (1 - (dist - 2) / 0.75));
+  });
+
+  const zIndex = useTransform(trackPos, (pos) => {
+    const dist = Math.abs(wrapSignedOffset(index, pos, total));
+    return Math.round(25 - dist * 6);
   });
 
   return (
     <motion.div
-      style={{ x, opacity, width: cardWidth }}
-      className="absolute top-2 left-0 will-change-transform"
+      style={{ x, scale, opacity, zIndex, width: cardWidth }}
+      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 will-change-transform"
     >
       <ReactiveCard maxTilt={5} borderRadius={12} className="h-full">
         <BorderBeam
-          active={isActive}
+          active={isBeamActive}
           size="md"
           colorVariant="ocean"
           staticColors
@@ -106,11 +116,15 @@ function ProjectBeltCard({
         >
           <button
             type="button"
-            onClick={() => onOpen(project)}
-            onMouseEnter={() => onHoverChange(project.id)}
-            onMouseLeave={() => onHoverChange(null)}
-            onFocus={() => onHoverChange(project.id)}
-            onBlur={() => onHoverChange(null)}
+            onClick={() => {
+              const offset = wrapSignedOffset(index, trackPos.get(), total);
+              if (Math.abs(offset) > 0.25) {
+                onSelect(Math.round(offset));
+                return;
+              }
+              onOpen(project);
+            }}
+            aria-current={isCenter ? 'true' : undefined}
             aria-label={`${project.title} — ${openDetailsLabel}`}
             className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
           >
@@ -163,10 +177,11 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const prefersReducedMotion = useReducedMotion();
   const { subscribeVelocity } = useSmoothScroll();
   const [mounted, setMounted] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(4);
-  const [containerWidth, setContainerWidth] = useState(1216);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [cardWidth, setCardWidth] = useState(360);
+  const [stepPx, setStepPx] = useState(250);
   const [isDragging, setIsDragging] = useState(false);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
@@ -202,27 +217,32 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
 
   useSectionGlow(sectionRef, 50, 40);
 
+  const total = items.length;
+  const wrapIndex = (idx: number) => ((idx % total) + total) % total;
+
   useEffect(() => {
     setMounted(true);
     const updateMetrics = () => {
       const w = window.innerWidth;
-      if (w >= 960) setVisibleCount(4);
-      else if (w >= 640) setVisibleCount(2);
-      else setVisibleCount(1);
-
-      if (trackRef.current) {
-        setContainerWidth(Math.max(260, trackRef.current.clientWidth));
+      if (w >= 1024) {
+        setIsMobile(false);
+        setCardWidth(360);
+        setStepPx(250);
+      } else if (w >= 640) {
+        setIsMobile(false);
+        setCardWidth(300);
+        setStepPx(200);
+      } else {
+        setIsMobile(true);
+        const cw = Math.min(260, Math.max(220, Math.round((w - 40) * 0.72)));
+        setCardWidth(cw);
+        setStepPx(Math.round(cw * 0.7));
       }
     };
     updateMetrics();
 
-    const ro = new ResizeObserver(updateMetrics);
-    if (trackRef.current) {
-      ro.observe(trackRef.current);
-    }
     window.addEventListener('resize', updateMetrics);
     return () => {
-      ro.disconnect();
       window.removeEventListener('resize', updateMetrics);
     };
   }, []);
@@ -248,24 +268,25 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   }, [prefersReducedMotion, subscribeVelocity]);
 
   useEffect(() => {
+    const unsubscribe = trackPos.on('change', (latest) => {
+      const rounded = Math.round(latest);
+      const nearest = ((rounded % total) + total) % total;
+      setActiveIndex((prev) => (prev === nearest ? prev : nearest));
+    });
     return () => {
+      unsubscribe();
       animControlsRef.current?.stop();
       if (suppressTimerRef.current !== null) {
         window.clearTimeout(suppressTimerRef.current);
       }
     };
-  }, []);
+  }, [trackPos, total]);
 
-  const total = items.length;
-  const cardWidth = Math.max(
-    220,
-    (containerWidth - CARD_GAP * (visibleCount - 1)) / visibleCount
-  );
-  const stepPx = cardWidth + CARD_GAP;
-  const trackHeight = Math.round(cardWidth * 0.75 + 78);
+  const trackHeight = Math.round(cardWidth * 0.75 + 84);
 
   const animateToPos = (target: number, velocityItemsPerSec = 0) => {
     targetPosRef.current = target;
+    setActiveIndex(wrapIndex(Math.round(target)));
     animControlsRef.current?.stop();
 
     if (prefersReducedMotion) {
@@ -318,7 +339,6 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     if (!drag.didDrag && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
       drag.didDrag = true;
       setIsDragging(true);
-      setHoveredId(null);
       if (!e.currentTarget.hasPointerCapture(drag.pointerId)) {
         e.currentTarget.setPointerCapture(drag.pointerId);
       }
@@ -364,9 +384,13 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     animateToPos(snapped, velocityItems);
   };
 
+  const handleSelectOffset = (offset: number) => {
+    if (suppressClickRef.current) return;
+    stepBy(offset);
+  };
+
   const handleOpenProject = (project: ProjectItem) => {
     if (suppressClickRef.current) return;
-    setHoveredId(null);
     setHasOpenedModal(true);
     setSelectedProject(project);
   };
@@ -438,33 +462,43 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrag}
           onPointerCancel={finishDrag}
-          style={{ height: trackHeight }}
+          style={{
+            height: trackHeight,
+            maskImage:
+              'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+          }}
           className={`relative mt-14 overflow-hidden select-none will-change-transform touch-pan-y ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
-          {items.map((project, index) => (
-            <ProjectBeltCard
-              key={project.id}
-              project={project}
-              index={index}
-              total={total}
-              trackPos={trackPos}
-              cardWidth={cardWidth}
-              stepPx={stepPx}
-              visibleCount={visibleCount}
-              isActive={
-                mounted &&
-                !isDragging &&
-                hoveredId === project.id &&
-                selectedProject === null &&
-                !prefersReducedMotion
-              }
-              openDetailsLabel={copy.openDetails}
-              onOpen={handleOpenProject}
-              onHoverChange={(id) => setHoveredId(id)}
-            />
-          ))}
+          {items.map((project, index) => {
+            const isCenter = index === activeIndex;
+            return (
+              <ProjectBeltCard
+                key={project.id}
+                project={project}
+                index={index}
+                total={total}
+                trackPos={trackPos}
+                cardWidth={cardWidth}
+                stepPx={stepPx}
+                isMobile={isMobile}
+                isCenter={isCenter}
+                isBeamActive={
+                  mounted &&
+                  isCenter &&
+                  !isDragging &&
+                  selectedProject === null &&
+                  !prefersReducedMotion
+                }
+                openDetailsLabel={copy.openDetails}
+                onSelect={handleSelectOffset}
+                onOpen={handleOpenProject}
+              />
+            );
+          })}
         </div>
       </div>
 
