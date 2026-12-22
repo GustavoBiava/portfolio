@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatedHeading } from './AnimatedHeading';
+import { HeroNameTitle } from './HeroNameTitle';
 import { HeroAsciiCanvas } from './HeroAsciiCanvas';
 import { HeroCodeCascade } from './HeroCodeCascade';
 import type { CascadePointerState } from './HeroCodeCascade';
@@ -157,14 +158,11 @@ export function HeroSection({ copy }: HeroSectionProps) {
           >
             {copy.greeting}
           </p>
-          <AnimatedHeading
-            as="h1"
-            triggerOnMount
+          <HeroNameTitle
+            text={copy.name}
             delay={0.05}
             className="mt-4 text-[clamp(3.5rem,8vw,7.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-[#F4F4F5]"
-          >
-            {copy.name}
-          </AnimatedHeading>
+          />
           <AnimatedHeading
             as="p"
             triggerOnMount
