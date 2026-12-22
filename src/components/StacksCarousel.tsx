@@ -160,6 +160,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [settled, setSettled] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
+  const [webglAvailable, setWebglAvailable] = useState(true);
   const [stepPx, setStepPx] = useState(245);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -422,19 +423,21 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
           />
 
           {/* Single reusable WebGL context positioned over the center stack when settled */}
-          <div
-            aria-hidden={!settled}
-            className="pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-[calc(50%+38px)]"
-          >
-            <ActiveStackModel3D
-              slug={activeStack.slug}
-              name={activeStack.name}
-              glbPath={activeStack.glbPath}
-              fallbackImagePath={activeStack.stackImagePath}
-              settled={settled && !isDragging}
-              className="h-60 w-60 sm:h-72 sm:w-72"
-            />
-          </div>
+          {webglAvailable && (
+            <div
+              aria-hidden={!settled}
+              className="pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-[calc(50%+38px)]"
+            >
+              <ActiveStackModel3D
+                slug={activeStack.slug}
+                name={activeStack.name}
+                glbPath={activeStack.glbPath}
+                settled={settled && !isDragging}
+                onWebglUnavailable={() => setWebglAvailable(false)}
+                className="h-60 w-60 sm:h-72 sm:w-72"
+              />
+            </div>
+          )}
 
           {stacks.map((stack, index) => (
             <StackBeltItem
@@ -445,7 +448,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
               trackPos={trackPos}
               stepPx={stepPx}
               activeIndex={activeIndex}
-              settled={settled && !isDragging}
+              settled={settled && !isDragging && webglAvailable}
               hasImageError={Boolean(failedImages[stack.slug])}
               levelLabel={copy.levels[stack.level]}
               proficiencyLabel={copy.proficiencyLabel}

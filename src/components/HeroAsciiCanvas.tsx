@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stacks } from '@/data/stacks';
+import { isWebGLAvailable } from '@/lib/webgl';
 
 export type AsciiPalette = 'glb' | 'model' | 'zinc' | 'accent';
 export type HeroRenderMode = 'ascii' | 'mesh';
@@ -77,6 +78,12 @@ export function HeroAsciiCanvas({
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
+
+    if (!isWebGLAvailable()) {
+      setWebglFailed(true);
+      setFallbackImage(stacks[0]?.stackImagePath ?? null);
+      return;
+    }
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -519,6 +526,33 @@ export function HeroAsciiCanvas({
   }, []);
 
   const currentStack = stacks[activeIndex] ?? stacks[0];
+  const isFallbackMode = webglFailed || Boolean(fallbackImage);
+
+  useEffect(() => {
+    if (!isFallbackMode) return;
+    const advanceFallback = () => {
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % stacks.length;
+        activeIndexRef.current = next;
+        return next;
+      });
+    };
+    cycleTriggerRef.current = advanceFallback;
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const timer = window.setInterval(() => {
+      const isPaused = pausedPropRef.current ?? prefersReducedMotion;
+      if (!isPaused) {
+        advanceFallback();
+      }
+    }, CYCLE_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isFallbackMode]);
 
   return (
     <div className="relative flex w-full flex-col">
@@ -527,15 +561,24 @@ export function HeroAsciiCanvas({
         role="button"
         tabIndex={0}
         aria-label={`${ariaLabel} — ${currentStack.name}`}
+        onClick={() => {
+          if (isFallbackMode) {
+            cycleTriggerRef.current?.();
+          }
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             cycleTriggerRef.current?.();
           }
         }}
-        className="relative mx-auto aspect-square w-full max-w-[440px] cursor-grab select-none touch-none active:cursor-grabbing lg:mx-0 lg:ml-auto"
+        className={`relative mx-auto aspect-square w-full max-w-[440px] select-none touch-none lg:mx-0 lg:ml-auto ${
+          isFallbackMode
+            ? 'cursor-pointer'
+            : 'cursor-grab active:cursor-grabbing'
+        }`}
       >
-        {!webglFailed && !fallbackImage ? (
+        {!isFallbackMode ? (
           <>
             <canvas
               ref={meshCanvasRef}
@@ -551,11 +594,15 @@ export function HeroAsciiCanvas({
             />
           </>
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-10">
+          <div className="relative flex h-full w-full items-center justify-center p-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-10 rounded-full bg-[#1d5eae]/15 blur-3xl"
+            />
             <img
-              src={fallbackImage ?? currentStack.stackImagePath}
+              src={currentStack.stackImagePath}
               alt={currentStack.name}
-              className="h-48 w-48 object-contain"
+              className="relative z-10 h-60 w-60 object-contain sm:h-72 sm:w-72"
             />
           </div>
         )}

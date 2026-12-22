@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { isWebGLAvailable } from '@/lib/webgl';
 
 interface ActiveStackModel3DProps {
   slug: string;
   name: string;
   glbPath: string;
-  fallbackImagePath: string;
   settled?: boolean;
   className?: string;
+  onWebglUnavailable?: () => void;
 }
 
 const MAX_ROT_X = (40 * Math.PI) / 180; // ±40°
@@ -30,9 +31,9 @@ export function ActiveStackModel3D({
   slug,
   name,
   glbPath,
-  fallbackImagePath,
   settled = true,
   className = '',
+  onWebglUnavailable,
 }: ActiveStackModel3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -42,6 +43,8 @@ export function ActiveStackModel3D({
   const activeSlugRef = useRef<string>(slug);
   const [webglFailed, setWebglFailed] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
+  const onWebglUnavailableRef = useRef(onWebglUnavailable);
+  onWebglUnavailableRef.current = onWebglUnavailable;
 
   const rotRef = useRef({
     x: 0.1,
@@ -67,6 +70,12 @@ export function ActiveStackModel3D({
     ).matches;
     prefersReducedMotionRef.current = prefersReducedMotion;
 
+    if (!isWebGLAvailable()) {
+      setWebglFailed(true);
+      onWebglUnavailableRef.current?.();
+      return;
+    }
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -77,6 +86,7 @@ export function ActiveStackModel3D({
       });
     } catch {
       setWebglFailed(true);
+      onWebglUnavailableRef.current?.();
       return;
     }
 
@@ -267,7 +277,7 @@ export function ActiveStackModel3D({
   }, [slug, glbPath, webglFailed]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!settled) return;
+    if (!settled || webglFailed) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
 
@@ -324,6 +334,10 @@ export function ActiveStackModel3D({
     setIsRotating(false);
   };
 
+  if (webglFailed) {
+    return null;
+  }
+
   return (
     <div
       ref={containerRef}
@@ -335,20 +349,11 @@ export function ActiveStackModel3D({
         settled ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       } ${isRotating ? 'cursor-grabbing' : 'cursor-grab'} ${className}`}
     >
-      {!webglFailed ? (
-        <canvas
-          ref={canvasRef}
-          aria-label={name}
-          className="h-full w-full pointer-events-none"
-        />
-      ) : (
-        <img
-          src={fallbackImagePath}
-          alt={name}
-          draggable={false}
-          className="h-full w-full object-contain pointer-events-none"
-        />
-      )}
+      <canvas
+        ref={canvasRef}
+        aria-label={name}
+        className="h-full w-full pointer-events-none"
+      />
     </div>
   );
 }
