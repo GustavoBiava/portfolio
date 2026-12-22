@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { contactInfo } from '@/data/contact';
+import { MagneticButton } from './MagneticButton';
 import type { Dictionary } from '@/data/i18n';
 
 interface ContactFabProps {
@@ -170,19 +171,21 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
     <>
       {/* Desktop fixed FAB (>= 768px) */}
       <div className="fixed right-7 bottom-7 z-40 hidden md:block">
-        {mounted ? (
-          <MetalFx
-            variant="circle"
-            preset="silver"
-            theme="dark"
-            strength={hovered ? 0.85 : 0.65}
-            paused={Boolean(prefersReducedMotion)}
-          >
-            {fabButton}
-          </MetalFx>
-        ) : (
-          fabButton
-        )}
+        <MagneticButton strength={7}>
+          {mounted ? (
+            <MetalFx
+              variant="circle"
+              preset="silver"
+              theme="dark"
+              strength={hovered ? 0.85 : 0.65}
+              paused={Boolean(prefersReducedMotion)}
+            >
+              {fabButton}
+            </MetalFx>
+          ) : (
+            fabButton
+          )}
+        </MagneticButton>
       </div>
 
       <AnimatePresence>

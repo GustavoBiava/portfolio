@@ -9,6 +9,7 @@ interface ActiveStackModel3DProps {
   name: string;
   glbPath: string;
   fallbackImagePath: string;
+  settled?: boolean;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function ActiveStackModel3D({
   name,
   glbPath,
   fallbackImagePath,
+  settled = true,
   className = '',
 }: ActiveStackModel3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -216,7 +218,9 @@ export function ActiveStackModel3D({
   return (
     <div
       ref={containerRef}
-      className={`relative flex items-center justify-center ${className}`}
+      className={`relative flex items-center justify-center transition-opacity duration-300 ${
+        settled ? 'opacity-100' : 'opacity-0'
+      } ${className}`}
     >
       {!webglFailed ? (
         <canvas

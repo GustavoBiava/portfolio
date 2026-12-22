@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Rethink_Sans } from 'next/font/google';
+import { CursorSpotlight } from '@/components/CursorSpotlight';
 import './globals.css';
 
 const rethinkSans = Rethink_Sans({
@@ -28,7 +29,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={rethinkSans.variable}>
-      <body>{children}</body>
+      <body>
+        <CursorSpotlight />
+        {children}
+      </body>
     </html>
   );
 }

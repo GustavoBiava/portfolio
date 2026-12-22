@@ -6,6 +6,9 @@ import { useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
 import { AnimatedHeading } from './AnimatedHeading';
+import { MagneticButton } from './MagneticButton';
+import { ReactiveCard } from './ReactiveCard';
+import { useSectionGlow } from '@/hooks/useSectionGlow';
 import { useSmoothScroll } from './SmoothScrollProvider';
 import { ProjectDetailModal } from './ProjectDetailModal';
 import type { ProjectItem } from '@/data/projects';
@@ -27,7 +30,10 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     null
   );
   const pointerStartX = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+
+  useSectionGlow(sectionRef, 50, 40);
 
   useEffect(() => {
     setMounted(true);
@@ -73,10 +79,20 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
 
   return (
     <section
+      ref={sectionRef}
       id="projetos"
-      className="w-full overflow-x-clip border-t border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
+      className="relative w-full overflow-x-clip border-t border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
     >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(640px circle at var(--mx, 50%) var(--my, 40%), rgba(29, 94, 174, 0.1), transparent 65%)',
+        }}
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-4">
           <AnimatedHeading
             as="h2"
@@ -86,22 +102,26 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
           </AnimatedHeading>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={copy.prevLabel}
-              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={copy.nextLabel}
-              className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
+            <MagneticButton strength={5}>
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={copy.prevLabel}
+                className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+            </MagneticButton>
+            <MagneticButton strength={5}>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={copy.nextLabel}
+                className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </MagneticButton>
           </div>
         </div>
 
@@ -150,52 +170,53 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
             );
 
             return (
-              <BorderBeam
-                key={project.id}
-                active={isActive}
-                size="md"
-                colorVariant="ocean"
-                staticColors
-                glowSize={0.42}
-                strength={0.9}
-                theme="dark"
-                borderRadius={12}
-                className="h-full"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHoveredId(null);
-                    setSelectedProject(project);
-                  }}
-                  onMouseEnter={() => setHoveredId(project.id)}
-                  onMouseLeave={() =>
-                    setHoveredId((prev) => (prev === project.id ? null : prev))
-                  }
-                  onFocus={() => setHoveredId(project.id)}
-                  onBlur={() =>
-                    setHoveredId((prev) => (prev === project.id ? null : prev))
-                  }
-                  aria-label={`${project.title} — ${copy.openDetails}`}
-                  className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
+              <ReactiveCard key={project.id} maxTilt={5} borderRadius={12} className="h-full">
+                <BorderBeam
+                  active={isActive}
+                  size="md"
+                  colorVariant="ocean"
+                  staticColors
+                  glowSize={0.42}
+                  strength={0.9}
+                  theme="dark"
+                  borderRadius={12}
+                  className="h-full"
                 >
-                  {/* 4/3 thumbnail (static in carousel with subtle CSS transition) */}
-                  <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
-                    {thumbContent}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHoveredId(null);
+                      setSelectedProject(project);
+                    }}
+                    onMouseEnter={() => setHoveredId(project.id)}
+                    onMouseLeave={() =>
+                      setHoveredId((prev) => (prev === project.id ? null : prev))
+                    }
+                    onFocus={() => setHoveredId(project.id)}
+                    onBlur={() =>
+                      setHoveredId((prev) => (prev === project.id ? null : prev))
+                    }
+                    aria-label={`${project.title} — ${copy.openDetails}`}
+                    className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
+                  >
+                    {/* 4/3 thumbnail (static in carousel with subtle CSS transition) */}
+                    <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
+                      {thumbContent}
+                    </div>
 
-                  <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
-                    <span className="truncate text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                      {project.title}
-                    </span>
-                    <ArrowUpRight
-                      size={18}
-                      className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </button>
-              </BorderBeam>
+                    <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
+                      <span className="truncate text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                        {project.title}
+                      </span>
+                      <ArrowUpRight
+                        size={18}
+                        className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                </BorderBeam>
+              </ReactiveCard>
             );
           })}
         </div>

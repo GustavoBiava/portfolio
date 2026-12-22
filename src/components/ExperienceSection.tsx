@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatedHeading } from './AnimatedHeading';
+import { ReactiveCard } from './ReactiveCard';
+import { useSectionGlow } from '@/hooks/useSectionGlow';
 import type { ExperienceItem } from '@/data/experience';
 
 interface ExperienceSectionProps {
@@ -15,6 +17,8 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
+
+  useSectionGlow(sectionRef, 65, 35);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -75,9 +79,18 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
     <section
       ref={sectionRef}
       id="experiencia"
-      className="w-full border-y border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
+      className="relative w-full overflow-hidden border-y border-[#27272A] bg-[#0D0D10] py-24 sm:py-32"
     >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(600px circle at var(--mx, 65%) var(--my, 35%), rgba(29, 94, 174, 0.1), transparent 65%)',
+        }}
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8">
         <AnimatedHeading
           as="h2"
           className="text-4xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-5xl lg:text-6xl"
@@ -95,38 +108,38 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
 
           <div className="flex flex-col gap-10">
             {items.map((item) => (
-              <article
-                key={item.id}
-                data-exp-card
-                className="relative rounded-[12px] border border-[#27272A] bg-[#111114] p-6 sm:p-8"
-              >
+              <div key={item.id} data-exp-card className="relative">
                 {/* Timeline circular marker */}
                 <span
                   aria-hidden="true"
-                  className={`absolute top-7 -left-[29px] h-3.5 w-3.5 rounded-full border-2 sm:-left-[41px] ${
+                  className={`absolute top-7 -left-[29px] z-20 h-3.5 w-3.5 rounded-full border-2 sm:-left-[41px] ${
                     item.current
                       ? 'border-[#1d5eae] bg-[#1d5eae]'
                       : 'border-[#3F3F46] bg-[#0D0D10]'
                   }`}
                 />
 
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                  <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#F4F4F5] sm:text-2xl">
-                    {item.role}
-                  </h3>
-                  <span className="tabular-nums text-xs font-medium text-[#71717A] sm:text-sm">
-                    {item.period}
-                  </span>
-                </div>
+                <ReactiveCard maxTilt={3.5} borderRadius={12}>
+                  <article className="relative rounded-[12px] border border-[#27272A] bg-[#111114] p-6 sm:p-8">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                      <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#F4F4F5] sm:text-2xl">
+                        {item.role}
+                      </h3>
+                      <span className="tabular-nums text-xs font-medium text-[#71717A] sm:text-sm">
+                        {item.period}
+                      </span>
+                    </div>
 
-                <p className="mt-1.5 text-sm font-medium text-[#1d5eae] sm:text-base">
-                  {item.company}
-                </p>
+                    <p className="mt-1.5 text-sm font-medium text-[#1d5eae] sm:text-base">
+                      {item.company}
+                    </p>
 
-                <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-                  {item.summary}
-                </p>
-              </article>
+                    <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+                      {item.summary}
+                    </p>
+                  </article>
+                </ReactiveCard>
+              </div>
             ))}
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
 import { MessageSquare } from 'lucide-react';
+import { MagneticButton } from './MagneticButton';
 import { useSmoothScroll } from './SmoothScrollProvider';
 import type { Dictionary } from '@/data/i18n';
 
@@ -66,22 +67,23 @@ export function Navbar({
       {links.map((item) => {
         const isActive = active === item.id;
         return (
-          <a
-            key={item.id}
-            href={`#${item.id}`}
-            onClick={(e) => {
-              e.preventDefault();
-              setActive(item.id);
-              scrollTo(`#${item.id}`);
-            }}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 sm:px-4 sm:text-sm ${
-              isActive
-                ? 'bg-[#1d5eae] text-[#F4F4F5]'
-                : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
-            }`}
-          >
-            {item.label}
-          </a>
+          <MagneticButton key={item.id} strength={4}>
+            <a
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                setActive(item.id);
+                scrollTo(`#${item.id}`);
+              }}
+              className={`block rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 sm:px-4 sm:text-sm ${
+                isActive
+                  ? 'bg-[#1d5eae] text-[#F4F4F5]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              {item.label}
+            </a>
+          </MagneticButton>
         );
       })}
     </nav>
@@ -108,14 +110,16 @@ export function Navbar({
       )}
 
       {/* Mobile FAB aligned to the right of the navbar pill (< 768px) */}
-      <button
-        type="button"
-        onClick={onOpenContact}
-        aria-label={contactOpenLabel}
-        className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B] md:hidden"
-      >
-        <MessageSquare size={17} aria-hidden="true" />
-      </button>
+      <MagneticButton strength={5} className="pointer-events-auto md:hidden">
+        <button
+          type="button"
+          onClick={onOpenContact}
+          aria-label={contactOpenLabel}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#3F3F46] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
+        >
+          <MessageSquare size={17} aria-hidden="true" />
+        </button>
+      </MagneticButton>
     </div>
   );
 }

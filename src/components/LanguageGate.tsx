@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
 import { DistortionWave, hexToRgb } from 'distortion-waves';
 import { ThinkingOrb } from 'thinking-orbs';
 import { AnimatedHeading } from './AnimatedHeading';
+import { ReactiveCard } from './ReactiveCard';
+import { usePointerFxEnabled } from '@/hooks/usePointerFxEnabled';
 import { languageGateCopy } from '@/data/i18n';
 import type { Locale } from '@/data/i18n';
 
@@ -18,22 +20,23 @@ const DARK_WAVE_PALETTE = {
 };
 
 const DARK_WAVE_STYLE = {
-  anticipation: 0.05,
-  travel: 0.36,
+  anticipation: 0.12,
+  travel: 0.95,
   launchGap: 0,
-  linger: 0,
-  rimFade: 0.1,
+  linger: 0.12,
+  rimFade: 0.35,
   rimStrength: 0.18,
   hairlineWhite: 0,
   hairlineOpacity: 0,
   hairlineLinger: 0,
   hairlineFade: 0.05,
-  particleLife: 0.35,
+  particleLife: 0.7,
 };
 
 export function LanguageGate() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
+  const fxEnabled = usePointerFxEnabled();
   const [navigatingTo, setNavigatingTo] = useState<Locale | null>(null);
   const [hoveredLocale, setHoveredLocale] = useState<Locale | null>(null);
   const [waveSource, setWaveSource] = useState<HTMLElement | null>(null);
@@ -42,6 +45,11 @@ export function LanguageGate() {
   const pendingLocaleRef = useRef<Locale | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);
   const navigatedRef = useRef(false);
+
+  const rawParallaxX = useMotionValue(0);
+  const rawParallaxY = useMotionValue(0);
+  const parallaxX = useSpring(rawParallaxX, { stiffness: 180, damping: 24 });
+  const parallaxY = useSpring(rawParallaxY, { stiffness: 180, damping: 24 });
 
   useEffect(() => {
     setMounted(true);
@@ -70,7 +78,7 @@ export function LanguageGate() {
     setWaveSource(sourceEl);
     setNavigatingTo(locale);
 
-    const fallbackMs = prefersReducedMotion ? 160 : 600;
+    const fallbackMs = prefersReducedMotion ? 160 : 1800;
     fallbackTimerRef.current = window.setTimeout(() => {
       completeNavigation(locale);
     }, fallbackMs);
@@ -78,8 +86,25 @@ export function LanguageGate() {
 
   const reducedMotion = mounted && Boolean(prefersReducedMotion);
 
+  const handleMouseParallax = (e: React.PointerEvent<HTMLElement>) => {
+    if (!fxEnabled || navigatingTo !== null) return;
+    const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    rawParallaxX.set(nx * 6);
+    rawParallaxY.set(ny * 4);
+  };
+
+  const handleParallaxReset = () => {
+    rawParallaxX.set(0);
+    rawParallaxY.set(0);
+  };
+
   const content = (
-    <main className="relative flex min-h-[100svh] w-full flex-col items-center justify-center bg-[#09090B] px-5 py-12 text-[#F4F4F5]">
+    <main
+      onPointerMove={handleMouseParallax}
+      onPointerLeave={handleParallaxReset}
+      className="relative flex min-h-[100svh] w-full flex-col items-center justify-center bg-[#09090B] px-5 py-12 text-[#F4F4F5]"
+    >
       <div
         aria-hidden="true"
         className="fixed inset-x-0 top-0 z-30 h-[2px] bg-[#18181B]"
@@ -126,7 +151,10 @@ export function LanguageGate() {
           </p>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <motion.div
+          style={fxEnabled ? { x: parallaxX, y: parallaxY } : undefined}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
           {(
             [
               {
@@ -143,32 +171,34 @@ export function LanguageGate() {
           ).map(({ locale, label, sub }) => {
             const isFocusedOrHovered = hoveredLocale === locale;
             const cardButton = (
-              <button
-                type="button"
-                onClick={(e) => handleSelect(locale, e.currentTarget)}
-                onMouseEnter={() => setHoveredLocale(locale)}
-                onMouseLeave={() =>
-                  setHoveredLocale((prev) => (prev === locale ? null : prev))
-                }
-                onFocus={() => setHoveredLocale(locale)}
-                onBlur={() =>
-                  setHoveredLocale((prev) => (prev === locale ? null : prev))
-                }
-                disabled={navigatingTo !== null}
-                className="group flex min-h-[96px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                    {label}
-                  </span>
-                  <ArrowUpRight
-                    size={18}
-                    className="text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
-                    aria-hidden="true"
-                  />
-                </div>
-                <span className="mt-2 text-xs text-[#A1A1AA]">{sub}</span>
-              </button>
+              <ReactiveCard maxTilt={5} borderRadius={12}>
+                <button
+                  type="button"
+                  onClick={(e) => handleSelect(locale, e.currentTarget)}
+                  onMouseEnter={() => setHoveredLocale(locale)}
+                  onMouseLeave={() =>
+                    setHoveredLocale((prev) => (prev === locale ? null : prev))
+                  }
+                  onFocus={() => setHoveredLocale(locale)}
+                  onBlur={() =>
+                    setHoveredLocale((prev) => (prev === locale ? null : prev))
+                  }
+                  disabled={navigatingTo !== null}
+                  className="group flex min-h-[96px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                      {label}
+                    </span>
+                    <ArrowUpRight
+                      size={18}
+                      className="text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <span className="mt-2 text-xs text-[#A1A1AA]">{sub}</span>
+                </button>
+              </ReactiveCard>
             );
 
             if (!mounted) {
@@ -191,7 +221,7 @@ export function LanguageGate() {
               </BorderBeam>
             );
           })}
-        </div>
+        </motion.div>
       </motion.div>
     </main>
   );
