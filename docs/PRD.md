@@ -1,6 +1,6 @@
 # PRD — Portfólio Gustavo Biava
 
-- **Versão**: 5.0 (Consolidado — Rotação 3D Interativa Stacks, Hero Cascata de Código + ASCII Reativo)
+- **Versão**: 5.1 (Consolidado — Stacks `mask-image`, Hero Cascata Linhas Horizontais, Projetos Drag Físico)
 - **Data**: 2026-12-22
 - **Owner**: Gustavo Biava
 - **PM**: Arrascaeta
@@ -46,7 +46,7 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
 ### 3.3 Seções da Página (`/pt` e `/en`)
 1. **Hero (`#inicio`)**
    - Full viewport (`min-h-[100svh]`), container amplo (`max-w-7xl`).
-   - **Fundo atmosférico reativo (v5)**: radial glow `#1d5eae` + **linhas de código em cascata (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — snippets reais das stacks (`const`, `SELECT`, `@RestController`, `docker`, `git`) + símbolos (`{}`, `=>`, `::`) em baixa opacidade (`#1d5eae`/zinc); colunas próximas ao cursor/touch iluminam em `#1d5eae`, desaceleram e desviam suavemente (pausa offscreen e em `prefers-reduced-motion: reduce`).
+   - **Fundo atmosférico reativo (v5.1)**: radial glow `#1d5eae` + **linhas de código em cascata (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — **fluxo cai na vertical, com linhas de código completas escritas na horizontal** (não palavras soltas nem 1 char por linha; ex.: `const api = await fetch('/stacks');`, `SELECT id FROM projects WHERE active = true;`, `@RestController`, `docker compose up -d`, `git checkout -b develop`) em baixa opacidade (`#1d5eae`/zinc); linhas/grupos próximos ao cursor/touch iluminam em `#1d5eae`, desaceleram e desviam suavemente (pausa offscreen e em `prefers-reduced-motion: reduce`).
    - Coluna texto: saudação (`Olá mundo! Eu sou`), título monumental (`Gustavo Biava`, `clamp(3.5rem, 8vw, 7.5rem)`), subtítulo (`Desenvolvedor Fullstack`) com **reveal tipográfico por linha (mask/split)** via GSAP.
    - Coluna visual: **3D ASCII flutuante** (`canvas` transparente **sem fundo, sem borda/caixa, sem nome da stack e sem legenda `interactionHint`**) com `aria-label` acessível e parallax leve ao rolar.
    - **Paleta padrão**: **`Cor GLB`** (cores amostradas diretamente dos materiais PBR de cada `.glb`).
@@ -63,15 +63,15 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
    - Exatamente **8 tecnologias reais** com **proficiência confirmada**:
      - **Avançado** (`Advanced` em EN): `Java`, `Spring Boot`, `JavaScript`.
      - **Intermediário** (`Intermediate` em EN): `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker`.
-   - **Esteira infinita com drag físico contínuo (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; offset contínuo em GPU (`useMotionValue` + `useSpring`) com interpolação ao vivo de posição X, `scale` e `opacity` durante o arraste, **inércia/momentum ao soltar + snap elástico** para o item mais próximo (zero teleporte de slot). Suporte a drag com mouse, swipe touch, setas `<` `>` magnéticas, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
+   - **Esteira infinita com drag físico contínuo (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; offset contínuo em GPU (`useMotionValue` + `useSpring`) com interpolação ao vivo de posição X, `scale` e `opacity` durante o arraste, **inércia/momentum ao soltar + snap elástico** para o item mais próximo (zero teleporte de slot). **Fade lateral transparente via `mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent)` no `trackRef`** — zero `<div>` opaca `from-[#09090B]` bloqueando o glow do fundo (zero retângulo escuro). Suporte a drag com mouse, swipe touch, setas `<` `>` magnéticas, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
    - **Visual dos ícones (Opção A2 aprovada)**:
      - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo com fade-in suave após assentamento, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + **rotação interativa mouse/touch (v5)**: arrastar **em cima do modelo 3D central** gira o `.glb` em **Y livre 360° + X limitado (`±40°`)**, com **inércia curta ao soltar** e retomada suave da auto-rotação após **`~1.5s`** ocioso (zero borda/caixa/texto extra; apenas `cursor-grab`/`cursor-grabbing` + `touch-none` no hitbox central; arrastar fora/vizinhos, setas `<` `>`, clique lateral e `ArrowLeft`/`ArrowRight` trocam a stack) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
      - Itens **vizinhos**: renders PNG 3D transparentes menores/mais opacos com barra mini de proficiência e parallax/tilt sutil.
 4. **Projetos (`#projetos`)**
    - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
-   - Carrossel responsivo em container `max-w-7xl`: 4 cards desktop, 2 tablet, 1 mobile, cards mais generosos, com setas `<` `>` e swipe.
+   - **Carrossel com trilha contínua física (v5.1)** em container `max-w-7xl`: 4 cards visíveis desktop, 2 tablet, 1 mobile, cards mais generosos. Mesmo comportamento físico de Stacks: card acompanha o ponteiro em tempo real (`useMotionValue` + `useSpring` em GPU), **inércia/momentum ao soltar + snap elástico** para o item mais próximo, setas `<` `>` magnéticas e teclado (`ArrowLeft`/`ArrowRight`).
    - Card: thumbnail (`4/3`, estática c/ transição CSS leve no hover) + **`border-beam` protagonista** no hover/foco + barra inferior com título e seta.
-   - Clique no card abre **modal de detalhes** com transição **Motion spring**: banner estático (sem `img-fx`), descrição completa, tags de stack, link GitHub e link Demo ao vivo.
+   - **Clique no card abre modal de detalhes somente se deslocamento do drag `< 6px`**, com transição **Motion spring**: banner estático (sem `img-fx`), descrição completa, tags de stack, link GitHub e link Demo ao vivo.
    - Dados iniciais em placeholders centralizados em `src/data/`.
 5. **Footer mínimo**
    - 1 linha: `© 2026 Gustavo Biava` + links `GitHub`, `LinkedIn`, `Email`. Sem link de idioma.

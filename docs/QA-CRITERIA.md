@@ -1,4 +1,4 @@
-# QA-CRITERIA — Plano de Verificação & Aceite (v5)
+# QA-CRITERIA — Plano de Verificação & Aceite (v5.1)
 
 - **Responsável**: Leo Pereira (Quality Assurance Senior)
 - **Documentos base**: `docs/PRD.md`, `docs/FRONTEND-SPEC.md`, `docs/3D-BRIEFING.md`
@@ -40,7 +40,7 @@
 ---
 
 ## 5. Hero Reativo, Escala Editorial & 3D ASCII Flutuante
-- [ ] **Hero (`#inicio` v5)**: `min-h-[100svh]`, container `max-w-7xl`, `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`), glow radial `#1d5eae` reativo + **`HeroCodeCascade` (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — snippets reais das stacks + símbolos caindo em baixa opacidade, iluminando em `#1d5eae` / desacelerando / desviando perto do mouse/touch (pausa offscreen e em `prefers-reduced-motion`).
+- [ ] **Hero (`#inicio` v5.1)**: `min-h-[100svh]`, container `max-w-7xl`, `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`), glow radial `#1d5eae` reativo + **`HeroCodeCascade` (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — **fluxo cai verticalmente com linhas reais de código escritas na horizontal** (zero palavras soltas, zero texto vertical 1 char/linha) em baixa opacidade, iluminando em `#1d5eae` / desacelerando / desviando perto do mouse/touch (pausa offscreen e em `prefers-reduced-motion`). Zero overflow horizontal.
 - [ ] **Zero fundo/caixa/borda**, **zero nome da stack** e **zero legenda `interactionHint`** visíveis ao redor do ASCII.
 - [ ] `<canvas>` transparente flutuando na seção com `aria-label` acessível.
 - [ ] 8 `.glb` carregam sem erro; paleta padrão `Cor GLB`; rotação 360°, mouse tilt, clique p/ avançar e **morph/transição suave de caracteres** na troca automática.
@@ -56,7 +56,7 @@
 - [ ] **FAB de Contato**: `metal-fx` em destaque (+ `liquid-gooey` ou fallback `Motion` spring); abre 4 canais (E-mail + copiar, WhatsApp, LinkedIn, GitHub); fecha via `Esc`, `X` e backdrop.
 - [ ] **Stacks (drag físico contínuo + proporção v4 + 3D A2 + proficiência)**:
   - Seção enxuta (`py-16 sm:py-20`, `mt-8 py-4`); tecnologias protagonistas maiores (centro `h-60 w-60 sm:h-72 sm:w-72`; vizinhos `h-32–h-48`).
-  - Zero bordas/caixas de card; **offset contínuo em GPU (`useMotionValue` + `useSpring`)** com interpolação ao vivo de X, `scale` e `opacity`, **momentum/inércia + snap elástico** ao soltar (zero teleporte de slot).
+  - Zero bordas/caixas de card; **zero `<div>` de máscara escura `from-[#09090B]` / retângulo escuro nas laterais** (fade transparente via `mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent)` no `trackRef` deixando o glow do fundo atravessar limpo); **offset contínuo em GPU (`useMotionValue` + `useSpring`)** com interpolação ao vivo de X, `scale` e `opacity`, **momentum/inércia + snap elástico** ao soltar (zero teleporte de slot).
   - Mouse drag, swipe touch, setas `<` `>` magnéticas, clique lateral e teclado (`ArrowLeft`/`ArrowRight`) em loop contínuo.
   - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, fade-in suave após assentamento, pausa offscreen, fallback PNG se WebGL falhar) e **rotação interativa mouse/touch (v5)**: arrastar **no hitbox central** (`cursor-grab`/`cursor-grabbing` + `touch-none`, sem borda/texto extra) gira em **Y livre 360° + X clampado `±40°`**, com **inércia curta ao soltar** e retomada da auto-rotação após **`~1.5s`** ocioso; arrastar fora/nos vizinhos continua arrastando a esteira. Vizinhos exibem PNG 3D transparentes.
   - Proficiência correta e traduzida (PT/EN): `Java`, `Spring Boot`, `JavaScript` = **`Avançado`** (`Advanced`); `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker` = **`Intermediário`** (`Intermediate`); barra `#1d5eae` no centro e barra mini nos vizinhos.
@@ -66,7 +66,7 @@
   - Borda spotlight + brilho interno + tilt 3D sutil (`rotateX`/`rotateY` com spring) nos cards de `Experiência` e `Projetos`.
   - Botões magnéticos em `Navbar`, setas de `Stacks`/`Projetos` e `ContactFab`.
   - Parallax de mouse nos cards de `/` (`LanguageGate`) + glow de fundo reativo em `HeroSection`, `ExperienceSection`, `StacksCarousel` e `ProjectsCarousel`.
-- [ ] **Projetos**: 4 desktop / 2 tablet / 1 mobile; cards generosos; `border-beam` protagonista no hover/foco; clique abre `ProjectDetailModal` (Motion spring, banner estático sem `img-fx`); fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
+- [ ] **Projetos (v5.1)**: 4 desktop / 2 tablet / 1 mobile; cards generosos; **trilha contínua física (`useMotionValue` + `useSpring`)** acompanhando ponteiro em tempo real, com **inércia/momentum + snap elástico** ao soltar, setas `<` `>` magnéticas e teclado (`ArrowLeft`/`ArrowRight`); **arrastar (`>= 6px`) NÃO abre modal** e **clique (`< 6px`) abre `ProjectDetailModal`** (Motion spring, banner estático sem `img-fx`); `border-beam` protagonista no hover/foco; fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
 - [ ] **Footer**: 1 linha (`© 2026 Gustavo Biava` + GitHub, LinkedIn, Email).
 
 ---
