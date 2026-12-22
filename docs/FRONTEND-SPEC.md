@@ -9,7 +9,7 @@
 ## 1. Stack & Configuração de Build
 - **Framework**: Next.js (App Router) + TypeScript strict.
 - **Estilização**: Tailwind CSS + CSS custom properties do design system.
-- **Animações**: `framer-motion` + componentes pontuais de `libraries.dev` (`border-beam`, `img-fx`, `metal-fx`, `distortion-waves`).
+- **Animações**: `framer-motion` + componentes pontuais de `libraries.dev` (`border-beam`, `metal-fx`, `distortion-waves`). (`img-fx` removido na v1 após freeze do renderer Chromium no static export — decisão Gustavo Biava 2026-12-22.)
 - **3D / ASCII**: `three` + `GLTFLoader` (carregamento dinâmico client-side, zero SSR em WebGL).
 - **Static Export (`next.config.*`)**:
   ```ts
@@ -131,8 +131,8 @@ public/
 
 ### 4.6 Carrossel & Modal de Projetos (`#projetos`)
 - Grid/carrossel: 4 cards desktop (`>= 960px`), 2 tablet (`>= 640px`), 1 mobile (`< 640px`), setas `<` `>` e swipe.
-- Hover do card: `border-beam` discreto em `#1d5eae` + `img-fx` sutil na thumbnail `4/3`.
-- Clique no card: abre `ProjectDetailModal` com título, descrição completa, tags de stack, botão GitHub e botão Demo ao vivo (com foco gerenciado e `Esc` p/ fechar).
+- Hover do card: `border-beam` discreto em `#1d5eae` + thumbnail `4/3` estática com transição CSS leve.
+- Clique no card: abre `ProjectDetailModal` com banner estático + transição CSS leve, título, descrição completa, tags de stack, botão GitHub e botão Demo ao vivo (com foco gerenciado e `Esc` p/ fechar).
 
 ### 4.7 Footer & SEO
 - 1 linha: `© 2026 Gustavo Biava` + `GitHub`, `LinkedIn`, `Email`. Sem link de idioma.

@@ -55,7 +55,7 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
    - Visual dos ícones: **renders 3D transparentes** (`1024×1024`, gerados no Blender pelo Danilo a partir dos mesmos `.glb`) + tilt hover suave em CSS/Framer Motion a 60fps. Exibição limpa: imagem 3D + nome da stack.
 4. **Projetos (`#projetos`)**
    - Carrossel responsivo: 4 cards desktop, 2 tablet, 1 mobile, com setas `<` `>` e swipe.
-   - Card: thumbnail (`4/3`, `img-fx` discreto) + barra inferior com título e seta.
+   - Card: thumbnail (`4/3`, estática c/ transição CSS leve no hover) + barra inferior com título e seta.
    - Clique no card abre **modal de detalhes**: descrição completa, tags de stack, link GitHub e link Demo ao vivo.
    - Dados iniciais em placeholders centralizados em `src/data/`.
 5. **Footer mínimo**

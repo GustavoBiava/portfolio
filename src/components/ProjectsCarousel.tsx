@@ -150,7 +150,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                   aria-label={`${project.title} — ${copy.openDetails}`}
                   className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
                 >
-                  {/* 4/3 thumbnail (static in carousel; single controlled img-fx lives in ProjectDetailModal) */}
+                  {/* 4/3 thumbnail (static in carousel with subtle CSS transition) */}
                   <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
                     {thumbContent}
                   </div>
