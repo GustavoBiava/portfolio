@@ -33,6 +33,64 @@ const DARK_WAVE_STYLE = {
   particleLife: 0.7,
 };
 
+const US_STRIPE_Y = [0, 2.769, 5.538, 8.308, 11.077, 13.846, 16.615] as const;
+const US_STARS: ReadonlyArray<readonly [number, number]> = [
+  [2.2, 2.1],
+  [4.8, 2.1],
+  [7.4, 2.1],
+  [10.0, 2.1],
+  [3.5, 3.9],
+  [6.1, 3.9],
+  [8.7, 3.9],
+  [2.2, 5.7],
+  [4.8, 5.7],
+  [7.4, 5.7],
+  [10.0, 5.7],
+  [3.5, 7.5],
+  [6.1, 7.5],
+  [8.7, 7.5],
+];
+
+function LocaleFlag({ locale }: { locale: Locale }) {
+  if (locale === 'pt') {
+    return (
+      <svg
+        viewBox="0 0 28 18"
+        aria-hidden="true"
+        className="h-[18px] w-7 shrink-0 rounded-[3px] ring-1 ring-white/10"
+      >
+        <rect width="28" height="18" fill="#009B3A" />
+        <polygon points="14,2.2 25.2,9 14,15.8 2.8,9" fill="#FEDF00" />
+        <circle cx="14" cy="9" r="3.8" fill="#002776" />
+        <path
+          d="M10.4 8.3 Q14 9.5 17.6 9.8"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="0.9"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 28 18"
+      aria-hidden="true"
+      className="h-[18px] w-7 shrink-0 rounded-[3px] ring-1 ring-white/10"
+    >
+      <rect width="28" height="18" fill="#FFFFFF" />
+      {US_STRIPE_Y.map((y) => (
+        <rect key={y} y={y} width="28" height="1.385" fill="#B22234" />
+      ))}
+      <rect width="12.2" height="9.692" fill="#3C3B6E" />
+      {US_STARS.map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="0.52" fill="#FFFFFF" />
+      ))}
+    </svg>
+  );
+}
+
 export function LanguageGate() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
@@ -186,13 +244,14 @@ export function LanguageGate() {
                   disabled={navigatingTo !== null}
                   className="group flex min-h-[96px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
                 >
-                  <div className="flex w-full items-center justify-between">
-                    <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                      {label}
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <span className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                      <LocaleFlag locale={locale} />
+                      <span>{label}</span>
                     </span>
                     <ArrowUpRight
                       size={18}
-                      className="text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
+                      className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
                       aria-hidden="true"
                     />
                   </div>
