@@ -425,7 +425,7 @@ export function ActiveStackModel3D({
   }, [useSoftwareRenderer]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!settled) return;
+    if (!settled || e.pointerType === 'touch') return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
 
@@ -441,6 +441,7 @@ export function ActiveStackModel3D({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     const rot = rotRef.current;
     if (!rot.isInteracting || rot.pointerId !== e.pointerId) return;
     e.stopPropagation();
@@ -470,6 +471,7 @@ export function ActiveStackModel3D({
   };
 
   const finishRotation = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     const rot = rotRef.current;
     if (!rot.isInteracting || rot.pointerId !== e.pointerId) return;
     e.stopPropagation();
@@ -490,7 +492,7 @@ export function ActiveStackModel3D({
       onPointerMove={handlePointerMove}
       onPointerUp={finishRotation}
       onPointerCancel={finishRotation}
-      className={`relative flex items-center justify-center select-none touch-none transition-opacity duration-300 ${
+      className={`relative flex items-center justify-center select-none touch-pan-y transition-opacity duration-300 ${
         settled ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       } ${isRotating ? 'cursor-grabbing' : 'cursor-grab'} ${className}`}
     >
