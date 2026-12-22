@@ -1,7 +1,7 @@
-# FRONTEND-SPEC — Portfólio Gustavo Biava (v4)
+# FRONTEND-SPEC — Portfólio Gustavo Biava (v5)
 
 - **Responsável**: Gabigol (Desenvolvedor Front-End Senior)
-- **Versão**: 4.0 (DistortionWave Cinematográfico, Drag Contínuo Stacks + Proporção Protagonista, Mouse FX Global)
+- **Versão**: 5.0 (Rotação 3D Interativa Stacks, Hero Cascata de Código + ASCII Reativo)
 - **Data**: 2026-12-22
 
 ---
@@ -85,15 +85,15 @@
 ## 5. Especificação Atualizada de Componentes-Chave
 
 ### 5.1 Hero 3D ASCII Flutuante (`HeroAsciiCanvas.tsx`) & `HeroSection.tsx`
-- **`HeroSection.tsx` (v3)**:
+- **`HeroSection.tsx` (v5)**:
   - Altura **`min-h-[100svh]`**, container `max-w-7xl`.
-  - **Fundo atmosférico reativo** (CSS + `pointermove` / `touchmove`, zero WebGL extra):
-    - Radial glow `#1d5eae` seguindo suavemente o cursor/toque (ex.: CSS vars `--mx`, `--my` com lerp leve / `gsap.quickTo`).
-    - Grid/dot-pattern fino com `mask-image: radial-gradient(...)` que acompanha/reage ao ponteiro sobre `#09090B`.
-    - Respeita `prefers-reduced-motion: reduce` (glow fixo atrás do ASCII, sem tracking contínuo).
+  - **Fundo atmosférico reativo** (Canvas 2D leve + CSS `pointermove` / `touchmove`, zero WebGL extra):
+    - Radial glow `#1d5eae` seguindo suavemente o cursor/toque (`--mx`, `--my` via `gsap.quickTo`).
+    - **Substituir o grid fino** por **`HeroCodeCascade.tsx`** (Canvas 2D transparente sobre `#09090B`): snippets reais das stacks (`const`, `SELECT`, `@RestController`, `docker`, `git`) + símbolos (`{}`, `=>`, `::`) caindo lentamente em baixa opacidade (`#1d5eae`/zinc, zero Matrix neon); colunas próximas ao ponteiro **iluminam em `#1d5eae`**, **desaceleram e desviam suavemente**. Pausado offscreen (`IntersectionObserver`) e fixo/estático quando `prefers-reduced-motion: reduce`.
   - `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`) + subtítulo expressivo + wrapper do ASCII maior à direita.
-- **`HeroAsciiCanvas.tsx`**:
+- **`HeroAsciiCanvas.tsx` (v5)**:
   - `<canvas>` **transparente** (`alpha: true`, sem `fillRect` opaco) flutuando diretamente na seção `#inicio` sobre o fundo atmosférico (zero fundo/caixa/borda, zero nome da stack e zero legenda `interactionHint`).
+  - **Reação ao mouse nos glifos ASCII**: dentro do próprio `asciiCtx` (zero WebGL extra), rastrear posição do ponteiro em coordenadas do canvas (`pointermove`/`pointerleave`/`touchmove`); glifos dentro de um raio ao redor do cursor **brilham em `#1d5eae`**, sofrem **micro-dispersão / onda** radial e alternam caracteres (`jitter` suave), retornando suavemente ao estado normal ao afastar. Desativado em `prefers-reduced-motion: reduce`.
   - Manter `aria-label` descritivo e acessível, morph/transição suave de caracteres na troca das 8 stacks, rotação 360°, tilt no mouse, clique/toque avança, `IntersectionObserver` pausa offscreen e fallback PNG transparente.
   - Props futuras preservadas: `palette?: 'model' | 'zinc' | 'accent'`, `renderMode?: 'ascii' | 'mesh'`, `paused?: boolean`.
 
@@ -126,8 +126,10 @@
   - **Remover bordas/caixas de card**: esteira horizontal infinita com **offset contínuo em `Motion`/GPU** (`useMotionValue` + `useSpring`), interpolando posição X, `scale` e `opacity` ao vivo durante o arraste — **zero teleporte de slot (`slot-${offset}`)**.
   - **Momentum/inércia + snap elástico** ao soltar mouse/touch para o item mais próximo; setas `<` `>` **magnéticas**, clique no vizinho e `ArrowLeft`/`ArrowRight`. Loop contínuo sem fim.
   - **Tamanhos protagonistas**: item central **`h-60 w-60 sm:h-72 sm:w-72`**, vizinhos **`h-32 w-32 sm:h-40 sm:w-40` / `h-40 w-40 sm:h-48 sm:w-48`**; nome e barra proporcionais.
-  - **Opção A2 (3D ao vivo no item central)**:
+  - **Opção A2 + Rotação Interativa v5 (3D ao vivo no item central)**:
     - `ActiveStackModel3D.tsx` com **1 único contexto WebGL** (`THREE.WebGLRenderer({ alpha: true, antialias: true })`) que carrega e gira suavemente o `.glb` (`public/models/<slug>.glb`) **apenas do item central em foco** com **fade-in suave após assentamento** (evita engasgo durante arraste rápido). Pausa offscreen via `IntersectionObserver`, respeita `prefers-reduced-motion`, cache em memória e fallback PNG transparente se WebGL falhar.
+    - **Separação de gesto por área**: hitbox do modelo central captura `pointerdown`/`pointermove`/`pointerup` (`stopPropagation`, `touch-none`, `cursor-grab`/`cursor-grabbing`, zero borda/caixa/texto extra) para **girar o `.glb` com mouse/touch**; arrastar fora/nos vizinhos, setas `<` `>`, clique lateral e `ArrowLeft`/`ArrowRight` continuam trocando a stack na esteira.
+    - **Física de rotação**: eixo **Y livre 360°**, eixo **X limitado em `±40°` (`±0.698 rad`)**, **inércia curta (friction suave)** ao soltar e **retomada automática da rotação suave após `~1.5s`** sem interação (`prefers-reduced-motion: reduce` sem auto-rotação).
     - Itens **vizinhos**: renders PNG 3D transparentes (`/stacks/<slug>-stack.png`), menores/mais opacos com tilt/parallax leve.
   - **Proficiência (Formato a)**:
     - Item central: nome + barra discreta `#1d5eae` + rótulo traduzido (`Intermediário` / `Avançado` em PT; `Intermediate` / `Advanced` em EN).

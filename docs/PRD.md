@@ -1,6 +1,6 @@
 # PRD — Portfólio Gustavo Biava
 
-- **Versão**: 4.0 (Consolidado — DistortionWave Cinematográfico, Drag Contínuo Stacks + Proporção Protagonista, Mouse FX Global)
+- **Versão**: 5.0 (Consolidado — Rotação 3D Interativa Stacks, Hero Cascata de Código + ASCII Reativo)
 - **Data**: 2026-12-22
 - **Owner**: Gustavo Biava
 - **PM**: Arrascaeta
@@ -46,11 +46,11 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
 ### 3.3 Seções da Página (`/pt` e `/en`)
 1. **Hero (`#inicio`)**
    - Full viewport (`min-h-[100svh]`), container amplo (`max-w-7xl`).
-   - **Fundo atmosférico reativo**: radial glow `#1d5eae` + grid fino com máscara radial sobre `#09090B` (sóbrio, zero neon rainbow), **reativos ao movimento do mouse e touch**.
+   - **Fundo atmosférico reativo (v5)**: radial glow `#1d5eae` + **linhas de código em cascata (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — snippets reais das stacks (`const`, `SELECT`, `@RestController`, `docker`, `git`) + símbolos (`{}`, `=>`, `::`) em baixa opacidade (`#1d5eae`/zinc); colunas próximas ao cursor/touch iluminam em `#1d5eae`, desaceleram e desviam suavemente (pausa offscreen e em `prefers-reduced-motion: reduce`).
    - Coluna texto: saudação (`Olá mundo! Eu sou`), título monumental (`Gustavo Biava`, `clamp(3.5rem, 8vw, 7.5rem)`), subtítulo (`Desenvolvedor Fullstack`) com **reveal tipográfico por linha (mask/split)** via GSAP.
    - Coluna visual: **3D ASCII flutuante** (`canvas` transparente **sem fundo, sem borda/caixa, sem nome da stack e sem legenda `interactionHint`**) com `aria-label` acessível e parallax leve ao rolar.
    - **Paleta padrão**: **`Cor GLB`** (cores amostradas diretamente dos materiais PBR de cada `.glb`).
-   - **Comportamento**: rotação contínua 360°, mouse tilt suave, clique/toque avança stack, troca automática a cada ~4–5s com **transição suave/morph de caracteres**. Respeito a `prefers-reduced-motion` (pausa rotação automática). Fallback estático (render PNG transparente) se WebGL indisponível.
+   - **Comportamento**: rotação contínua 360°, mouse tilt suave, clique/toque avança stack, troca automática a cada ~4–5s com **transição suave/morph de caracteres**. **Reação ao mouse no ASCII (v5)**: dentro do próprio canvas 2D, glifos próximos ao cursor **brilham em `#1d5eae`**, sofrem **micro-dispersão / onda** e alternam caracteres (`jitter` suave), retornando ao normal ao afastar. Respeito a `prefers-reduced-motion` (pausa rotação automática e reação contínua). Fallback estático (render PNG transparente) se WebGL indisponível.
 2. **Experiência (`#experiencia`)**
    - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal).
    - Timeline vertical direta (**sem** modal ou accordion): **linha vertical desenhando em tempo real com o scroll** (`ScrollTrigger` `scrub`) + reveal escalonado dos cards.
@@ -65,7 +65,7 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
      - **Intermediário** (`Intermediate` em EN): `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker`.
    - **Esteira infinita com drag físico contínuo (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; offset contínuo em GPU (`useMotionValue` + `useSpring`) com interpolação ao vivo de posição X, `scale` e `opacity` durante o arraste, **inércia/momentum ao soltar + snap elástico** para o item mais próximo (zero teleporte de slot). Suporte a drag com mouse, swipe touch, setas `<` `>` magnéticas, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
    - **Visual dos ícones (Opção A2 aprovada)**:
-     - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo com fade-in suave após assentamento, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
+     - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo com fade-in suave após assentamento, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + **rotação interativa mouse/touch (v5)**: arrastar **em cima do modelo 3D central** gira o `.glb` em **Y livre 360° + X limitado (`±40°`)**, com **inércia curta ao soltar** e retomada suave da auto-rotação após **`~1.5s`** ocioso (zero borda/caixa/texto extra; apenas `cursor-grab`/`cursor-grabbing` + `touch-none` no hitbox central; arrastar fora/vizinhos, setas `<` `>`, clique lateral e `ArrowLeft`/`ArrowRight` trocam a stack) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
      - Itens **vizinhos**: renders PNG 3D transparentes menores/mais opacos com barra mini de proficiência e parallax/tilt sutil.
 4. **Projetos (`#projetos`)**
    - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.

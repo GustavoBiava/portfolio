@@ -1,4 +1,4 @@
-# QA-CRITERIA — Plano de Verificação & Aceite (v4)
+# QA-CRITERIA — Plano de Verificação & Aceite (v5)
 
 - **Responsável**: Leo Pereira (Quality Assurance Senior)
 - **Documentos base**: `docs/PRD.md`, `docs/FRONTEND-SPEC.md`, `docs/3D-BRIEFING.md`
@@ -40,10 +40,11 @@
 ---
 
 ## 5. Hero Reativo, Escala Editorial & 3D ASCII Flutuante
-- [ ] **Hero (`#inicio`)**: `min-h-[100svh]`, container `max-w-7xl`, `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`), glow radial `#1d5eae` + grid fino com máscara radial **reativos ao mouse/touch**.
+- [ ] **Hero (`#inicio` v5)**: `min-h-[100svh]`, container `max-w-7xl`, `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`), glow radial `#1d5eae` reativo + **`HeroCodeCascade` (Canvas 2D leve, zero WebGL extra)** substituindo o grid fino — snippets reais das stacks + símbolos caindo em baixa opacidade, iluminando em `#1d5eae` / desacelerando / desviando perto do mouse/touch (pausa offscreen e em `prefers-reduced-motion`).
 - [ ] **Zero fundo/caixa/borda**, **zero nome da stack** e **zero legenda `interactionHint`** visíveis ao redor do ASCII.
 - [ ] `<canvas>` transparente flutuando na seção com `aria-label` acessível.
 - [ ] 8 `.glb` carregam sem erro; paleta padrão `Cor GLB`; rotação 360°, mouse tilt, clique p/ avançar e **morph/transição suave de caracteres** na troca automática.
+- [ ] **ASCII reativo ao mouse (v5)**: dentro de `asciiCtx` (zero WebGL extra), glifos próximos ao cursor brilham em `#1d5eae`, sofrem micro-dispersão/onda e `jitter` suave, voltando ao normal ao afastar.
 - [ ] `IntersectionObserver` pausa animação offscreen e retoma ao voltar ao Hero.
 - [ ] Props futuras (`palette: 'model' | 'zinc' | 'accent'`, `renderMode: 'ascii' | 'mesh'`, `paused`) preservadas em `HeroAsciiCanvas.tsx`.
 - [ ] **Escala editorial**: `H2` maiores (`text-4xl sm:text-5xl lg:text-6xl`), container `max-w-7xl` nas seções.
@@ -57,7 +58,7 @@
   - Seção enxuta (`py-16 sm:py-20`, `mt-8 py-4`); tecnologias protagonistas maiores (centro `h-60 w-60 sm:h-72 sm:w-72`; vizinhos `h-32–h-48`).
   - Zero bordas/caixas de card; **offset contínuo em GPU (`useMotionValue` + `useSpring`)** com interpolação ao vivo de X, `scale` e `opacity`, **momentum/inércia + snap elástico** ao soltar (zero teleporte de slot).
   - Mouse drag, swipe touch, setas `<` `>` magnéticas, clique lateral e teclado (`ArrowLeft`/`ArrowRight`) em loop contínuo.
-  - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, fade-in suave após assentamento, pausa offscreen, fallback PNG se WebGL falhar); vizinhos exibem PNG 3D transparentes.
+  - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, fade-in suave após assentamento, pausa offscreen, fallback PNG se WebGL falhar) e **rotação interativa mouse/touch (v5)**: arrastar **no hitbox central** (`cursor-grab`/`cursor-grabbing` + `touch-none`, sem borda/texto extra) gira em **Y livre 360° + X clampado `±40°`**, com **inércia curta ao soltar** e retomada da auto-rotação após **`~1.5s`** ocioso; arrastar fora/nos vizinhos continua arrastando a esteira. Vizinhos exibem PNG 3D transparentes.
   - Proficiência correta e traduzida (PT/EN): `Java`, `Spring Boot`, `JavaScript` = **`Avançado`** (`Advanced`); `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker` = **`Intermediário`** (`Intermediate`); barra `#1d5eae` no centro e barra mini nos vizinhos.
 - [ ] **Efeitos reativos ao mouse (v4)**:
   - Zero WebGL extra; desativados em touch grosso/`prefers-reduced-motion: reduce`.
