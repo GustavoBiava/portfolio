@@ -10,7 +10,6 @@ import {
   Github,
   Linkedin,
   Mail,
-  MessageCircle,
   MessageSquare,
   X,
 } from 'lucide-react';
@@ -115,22 +114,6 @@ export function ContactFab({ copy, open, onOpenChange }: ContactFabProps) {
           </button>
         </div>,
         'email'
-      )}
-
-      {wrapLiquidItem(
-        <a
-          href={contactInfo.whatsappUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-between rounded-[8px] border border-[#27272A] bg-[#09090B] px-3 py-2.5 text-sm text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
-        >
-          <span className="flex items-center gap-2.5">
-            <MessageCircle size={16} className="text-[#1d5eae]" aria-hidden="true" />
-            <span>{copy.channels.whatsapp}</span>
-          </span>
-          <span className="text-xs text-[#A1A1AA]">↗</span>
-        </a>,
-        'whatsapp'
       )}
 
       {wrapLiquidItem(

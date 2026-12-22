@@ -56,7 +56,6 @@ export interface Dictionary {
     copiedEmail: string;
     channels: {
       email: string;
-      whatsapp: string;
       linkedin: string;
       github: string;
     };
@@ -124,7 +123,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copiedEmail: 'Copiado',
       channels: {
         email: 'E-mail',
-        whatsapp: 'WhatsApp',
         linkedin: 'LinkedIn',
         github: 'GitHub',
       },
@@ -190,7 +188,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copiedEmail: 'Copied',
       channels: {
         email: 'Email',
-        whatsapp: 'WhatsApp',
         linkedin: 'LinkedIn',
         github: 'GitHub',
       },
