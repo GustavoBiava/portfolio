@@ -24,8 +24,9 @@ export interface HeroAsciiCanvasProps {
 
 const CHAR_RAMP =
   " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
-const CELL_W = 8;
-const CELL_H = 14;
+const CELL_W = 7;
+const CELL_H = 11;
+const MIN_RAMP_IDX = 7;
 const CYCLE_INTERVAL_MS = 4500;
 const MORPH_DURATION_MS = 520;
 
@@ -417,7 +418,7 @@ export function HeroAsciiCanvas({
 
       asciiCtx.clearRect(0, 0, w, h);
 
-      asciiCtx.font = `600 ${CELL_H - 2}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      asciiCtx.font = `700 ${CELL_H - 1}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       asciiCtx.textBaseline = 'top';
 
       const offsetX = (w - cols * CELL_W) * 0.5;
@@ -429,7 +430,7 @@ export function HeroAsciiCanvas({
           ? Math.min(1, (now - morphStartTime) / MORPH_DURATION_MS)
           : 1;
       const tickBucket = Math.floor(now / 45);
-      const hoverRadius = Math.max(70, Math.min(w, h) * 0.24);
+      const hoverRadius = Math.max(75, Math.min(w, h) * 0.25);
       const hoverActive = !prefersReducedMotion && pointerLocal.strength > 0.01;
 
       for (let y = 0; y < rows; y++) {
@@ -445,9 +446,16 @@ export function HeroAsciiCanvas({
           const b = pixels[idx + 2];
 
           const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          if (lum < 0.045) continue;
+          if (lum < 0.03) continue;
 
-          const targetCharIdx = Math.min(rampMax, Math.floor(lum * rampMax));
+          const boostedLum = Math.min(1, Math.pow(lum, 0.62) * 1.12);
+          const targetCharIdx = Math.min(
+            rampMax,
+            Math.max(
+              MIN_RAMP_IDX,
+              Math.round(MIN_RAMP_IDX + boostedLum * (rampMax - MIN_RAMP_IDX))
+            )
+          );
           let charIdx = targetCharIdx;
           let cellAlpha = 1;
 
@@ -464,8 +472,8 @@ export function HeroAsciiCanvas({
             }
           }
 
-          let drawX = offsetX + x * CELL_W;
-          let drawY = py;
+          const drawX = offsetX + x * CELL_W;
+          const drawY = py;
           let hoverFalloff = 0;
 
           if (hoverActive) {
@@ -474,16 +482,6 @@ export function HeroAsciiCanvas({
             const dist = Math.hypot(dx, dy);
             if (dist < hoverRadius) {
               hoverFalloff = (1 - dist / hoverRadius) * pointerLocal.strength;
-              const wave = Math.sin(dist * 0.14 - now * 0.01) * 0.5 + 0.5;
-              const push = hoverFalloff * (5.5 + wave * 4.5);
-              const invDist = dist > 0.001 ? 1 / dist : 0;
-              drawX += dx * invDist * push;
-              drawY += dy * invDist * push;
-
-              if (hoverFalloff > 0.18) {
-                const jitter = ((x * 11 + y * 17 + tickBucket) % 7) - 3;
-                charIdx = Math.max(1, Math.min(rampMax, charIdx + jitter));
-              }
             }
           }
 
@@ -491,40 +489,60 @@ export function HeroAsciiCanvas({
           if (ch === ' ') continue;
 
           asciiCtx.globalAlpha = cellAlpha;
+          if (hoverFalloff > 0.08) {
+            asciiCtx.shadowColor = 'rgba(96, 165, 250, 0.75)';
+            asciiCtx.shadowBlur = 4 + hoverFalloff * 8;
+          } else {
+            asciiCtx.shadowBlur = 0;
+          }
+
           if (activePalette === 'glb' || activePalette === 'model') {
-            if (hoverFalloff > 0.04) {
-              const targetR = lum > 0.55 ? 59 : 29;
-              const targetG = lum > 0.55 ? 130 : 94;
-              const targetB = lum > 0.55 ? 246 : 174;
-              const mix = Math.min(1, hoverFalloff * 1.15);
-              const outR = Math.round(r + (targetR - r) * mix);
-              const outG = Math.round(g + (targetG - g) * mix);
-              const outB = Math.round(b + (targetB - b) * mix);
+            const boost = 1.18;
+            let baseR = Math.min(255, Math.round(r * boost));
+            let baseG = Math.min(255, Math.round(g * boost));
+            let baseB = Math.min(255, Math.round(b * boost));
+            const maxC = Math.max(baseR, baseG, baseB);
+            if (maxC > 0 && maxC < 96) {
+              const scale = 96 / maxC;
+              baseR = Math.min(255, Math.round(baseR * scale));
+              baseG = Math.min(255, Math.round(baseG * scale));
+              baseB = Math.min(255, Math.round(baseB * scale));
+            }
+
+            if (hoverFalloff > 0.02) {
+              const targetR = boostedLum > 0.72 ? 255 : boostedLum > 0.4 ? 147 : 96;
+              const targetG = boostedLum > 0.72 ? 255 : boostedLum > 0.4 ? 197 : 165;
+              const targetB = boostedLum > 0.72 ? 255 : 250;
+              const mix = Math.min(0.85, hoverFalloff * 0.85);
+              const outR = Math.round(baseR + (targetR - baseR) * mix);
+              const outG = Math.round(baseG + (targetG - baseG) * mix);
+              const outB = Math.round(baseB + (targetB - baseB) * mix);
               asciiCtx.fillStyle = `rgb(${outR},${outG},${outB})`;
             } else {
-              asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
+              asciiCtx.fillStyle = `rgb(${baseR},${baseG},${baseB})`;
             }
           } else if (activePalette === 'accent') {
-            if (lum > 0.62) {
-              asciiCtx.fillStyle = '#F4F4F5';
-            } else if (lum > 0.25) {
-              asciiCtx.fillStyle = '#3b82f6';
+            if (hoverFalloff > 0.55 || boostedLum > 0.68) {
+              asciiCtx.fillStyle = hoverFalloff > 0.2 ? '#FFFFFF' : '#F4F4F5';
+            } else if (hoverFalloff > 0.2 || boostedLum > 0.34) {
+              asciiCtx.fillStyle = hoverFalloff > 0.08 ? '#93c5fd' : '#60a5fa';
             } else {
-              asciiCtx.fillStyle = '#1d5eae';
+              asciiCtx.fillStyle = '#3b82f6';
             }
           } else {
-            if (lum > 0.68) {
-              asciiCtx.fillStyle = '#F4F4F5';
-            } else if (lum > 0.32) {
-              asciiCtx.fillStyle = '#A1A1AA';
+            if (hoverFalloff > 0.5 || boostedLum > 0.68) {
+              asciiCtx.fillStyle = hoverFalloff > 0.2 ? '#FFFFFF' : '#F4F4F5';
+            } else if (hoverFalloff > 0.15 || boostedLum > 0.34) {
+              asciiCtx.fillStyle = hoverFalloff > 0.08 ? '#E4E4E7' : '#D4D4D8';
             } else {
-              asciiCtx.fillStyle = '#52525B';
+              asciiCtx.fillStyle = '#71717A';
             }
           }
 
           asciiCtx.fillText(ch, drawX, drawY);
         }
       }
+      asciiCtx.shadowBlur = 0;
       asciiCtx.globalAlpha = 1;
     };
 
@@ -642,6 +660,10 @@ export function HeroAsciiCanvas({
         aria-label={`${ariaLabel} — ${currentStack.name}`}
         className="relative mx-auto aspect-square w-full max-w-[440px] cursor-pointer select-none touch-none lg:mx-0 lg:ml-auto"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.35)_48%,transparent_76%)]"
+        />
         {!canvasUnavailable ? (
           <>
             <canvas
