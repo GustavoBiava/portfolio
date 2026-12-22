@@ -68,9 +68,9 @@ export interface Dictionary {
 export const dictionaries: Record<Locale, Dictionary> = {
   pt: {
     seo: {
-      title: 'Gustavo Biava — Desenvolvedor Fullstack',
+      title: 'Gustavo Biava - Dev',
       description:
-        'Portfólio de Gustavo Biava, Desenvolvedor Fullstack. Experiência na Procer, projetos e stack em React, Java, Spring Boot, Node.js, PostgreSQL e Docker.',
+        'Portfólio de Gustavo Biava, Desenvolvedor Fullstack. Projetos e stack em React, Java, Spring Boot, Node.js, PostgreSQL e Docker.',
     },
     nav: {
       home: 'Início',
@@ -133,9 +133,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
   },
   en: {
     seo: {
-      title: 'Gustavo Biava — Fullstack Developer',
+      title: 'Gustavo Biava - Dev',
       description:
-        'Portfolio of Gustavo Biava, Fullstack Developer. Experience at Procer, projects, and tech stack across React, Java, Spring Boot, Node.js, PostgreSQL, and Docker.',
+        'Portfolio of Gustavo Biava, Fullstack Developer. Projects, and tech stack across React, Java, Spring Boot, Node.js, PostgreSQL, and Docker.',
     },
     nav: {
       home: 'Home',

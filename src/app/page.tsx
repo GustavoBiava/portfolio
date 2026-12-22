@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LanguageGate } from '@/components/LanguageGate';
 
 export const metadata: Metadata = {
-  title: 'Gustavo Biava — Portfolio (PT / EN)',
+  title: 'Gustavo Biava - Dev',
   description:
     'Selecione o idioma para acessar o portfólio de Gustavo Biava, Desenvolvedor Fullstack.',
   alternates: {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Gustavo Biava — Portfolio',
+    title: 'Gustavo Biava - Dev',
     description:
       'Select your language to view Gustavo Biava Fullstack Developer portfolio.',
     type: 'website',
