@@ -141,15 +141,17 @@ export function ProjectDetailModal({
                 <Github size={16} aria-hidden="true" />
                 <span>{copy.githubLabel}</span>
               </a>
-              <a
-                href={project.demoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#1d5eae] px-4 text-sm font-medium text-[#F4F4F5] transition-colors hover:bg-[#256ec7]"
-              >
-                <ExternalLink size={16} aria-hidden="true" />
-                <span>{copy.demoLabel}</span>
-              </a>
+              {project.demoUrl?.trim() && (
+                <a
+                  href={project.demoUrl.trim()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#1d5eae] px-4 text-sm font-medium text-[#F4F4F5] transition-colors hover:bg-[#256ec7]"
+                >
+                  <ExternalLink size={16} aria-hidden="true" />
+                  <span>{copy.demoLabel}</span>
+                </a>
+              )}
             </div>
           </motion.div>
         </motion.div>

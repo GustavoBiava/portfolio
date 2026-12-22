@@ -7,7 +7,7 @@ export interface ProjectItem {
   description: string;
   tags: string[];
   githubUrl: string;
-  demoUrl: string;
+  demoUrl?: string;
   accentLabel: string;
   image?: string;
 }
