@@ -1,7 +1,7 @@
-# FRONTEND-SPEC — Portfólio Gustavo Biava (v2)
+# FRONTEND-SPEC — Portfólio Gustavo Biava (v3)
 
 - **Responsável**: Gabigol (Desenvolvedor Front-End Senior)
-- **Versão**: 2.0 (Redesign `libraries.dev` + `Lenis` + `GSAP ScrollTrigger` + `Motion`)
+- **Versão**: 3.0 (Escala Editorial, Hero Reativo, Stacks Infinita + 3D A2, `DistortionWave` Dark Rápido)
 - **Data**: 2026-12-22
 
 ---
@@ -42,7 +42,11 @@
 
 ### 2.2 Tipografia, Geometria & Regras Anti-Slop
 - **Fonte única na UI**: `Rethink Sans` via `next/font/google` (`400, 500, 600, 700, 800`). Proibido `JetBrains Mono` na UI (monospace apenas no `ctx.font` do canvas 2D ASCII).
-- **Tracking**: `-0.035em` no H1, `-0.03em` em `H2`, `-0.02em` em cargos/modais.
+- **Tracking & Escala Editorial (v3)**:
+  - Container padrão de seção: **`max-w-7xl`** (em vez de `max-w-6xl`), com padding/gap generosos.
+  - Hero `H1`: monumental (`clamp(3.5rem, 8vw, 7.5rem)`), `tracking-[-0.04em]`, `leading-[0.95]`.
+  - Seções `H2`: `text-4xl sm:text-5xl lg:text-6xl`, `tracking-[-0.03em]`.
+  - Cargos/modais: `tracking-[-0.02em]`.
 - **Números tabulares**: `tabular-nums` em datas, períodos e ano do footer.
 - **Raios**: `12px` (cards/modais), `8px` (botões/controles/tags), `9999px` (navbar pill, FAB, timeline dots).
 - **Anti-slop obrigatório**: **zero** neon rainbow, glassmorphism cliché, badges falsos, status dots pulsantes ou emojis. Efeitos `libraries.dev` protagonizam a interface mantendo sobriedade (`#09090B` + `#1d5eae`).
@@ -80,37 +84,55 @@
 
 ## 5. Especificação Atualizada de Componentes-Chave
 
-### 5.1 Hero 3D ASCII Flutuante (`HeroAsciiCanvas.tsx`)
-- **Mudança obrigatória v2**:
-  - **Remover** container visual com fundo, borda/caixa, nome da stack e legenda (`interactionHint`).
-  - Renderizar `<canvas>` **transparente** (`alpha` real, sem `fillRect` de fundo opaco) flutuando diretamente na seção `#inicio` sobre `--bg`.
-  - Manter `aria-label` descritivo e acessível no wrapper/canvas (ex.: `aria-label` dinâmico c/ nome da stack atual e instrução de clique/avanço).
-  - **Transição suave / morph de caracteres** na troca automática das 8 stacks (ex.: interpolate/scramble progressivo de caracteres + fade/scale sutil em vez de corte seco).
-  - Manter rotação contínua 360°, tilt no mouse, clique/toque p/ avançar stack, `IntersectionObserver` p/ pausar offscreen, fallback PNG transparente sem WebGL e `prefers-reduced-motion`.
-- **Preservação obrigatória p/ Feature Futura**:
-  - Manter props internas `palette?: 'model' | 'zinc' | 'accent'` (default `'model'`), `renderMode?: 'ascii' | 'mesh'` (default `'ascii'`) e `paused?: boolean`.
+### 5.1 Hero 3D ASCII Flutuante (`HeroAsciiCanvas.tsx`) & `HeroSection.tsx`
+- **`HeroSection.tsx` (v3)**:
+  - Altura **`min-h-[100svh]`**, container `max-w-7xl`.
+  - **Fundo atmosférico reativo** (CSS + `pointermove` / `touchmove`, zero WebGL extra):
+    - Radial glow `#1d5eae` seguindo suavemente o cursor/toque (ex.: CSS vars `--mx`, `--my` com lerp leve / `gsap.quickTo`).
+    - Grid/dot-pattern fino com `mask-image: radial-gradient(...)` que acompanha/reage ao ponteiro sobre `#09090B`.
+    - Respeita `prefers-reduced-motion: reduce` (glow fixo atrás do ASCII, sem tracking contínuo).
+  - `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`) + subtítulo expressivo + wrapper do ASCII maior à direita.
+- **`HeroAsciiCanvas.tsx`**:
+  - `<canvas>` **transparente** (`alpha: true`, sem `fillRect` opaco) flutuando diretamente na seção `#inicio` sobre o fundo atmosférico (zero fundo/caixa/borda, zero nome da stack e zero legenda `interactionHint`).
+  - Manter `aria-label` descritivo e acessível, morph/transição suave de caracteres na troca das 8 stacks, rotação 360°, tilt no mouse, clique/toque avança, `IntersectionObserver` pausa offscreen e fallback PNG transparente.
+  - Props futuras preservadas: `palette?: 'model' | 'zinc' | 'accent'`, `renderMode?: 'ascii' | 'mesh'`, `paused?: boolean`.
 
-### 5.2 `LanguageGate.tsx` (`/`)
+### 5.2 `LanguageGate.tsx` (`/`) — `DistortionWave` Dark Rápido
 - Viewport cheia (`100svh`), fundo `#09090B`.
-- Loading inicial com `thinking-orbs` (ou fallback minimalista se pacote indisponível/instável) — rápido, sem atrasar navegação.
+- Loading inicial com `thinking-orbs` rápido.
 - Título principal animado (`AnimatedHeading`).
 - 2 cards (`Português` / `English`) com **`border-beam` contínuo** em `#1d5eae`.
-- Clique dispara **`distortion-waves`** marcante na transição p/ `/pt` ou `/en` (respeitando `prefers-reduced-motion`).
+- **Correção obrigatória do `DistortionWave` (v3)**:
+  - Remover `palette="#1d5eae"` (que gera `singlePalette` com `ahead` claro/branco).
+  - Passar **objeto `Palette` customizado escuro**: `colors`, `ahead` e `behind` em tons escuros `#09090B` / `#132d52` / `#1d5eae` (zero borda branca).
+  - Passar **`waveStyle`**: `hairlineWhite: 0`, `hairlineOpacity: 0`, `rimStrength` reduzido (ex.: `0.15`–`0.25`) e tempos curtos (`anticipation`, `travel`, `launchGap`, `linger`, `rimFade`) visando **~450–550ms** total; `fallbackTimer` reduzido para **`600ms`** (`160ms` em reduced motion).
 
 ### 5.3 `Navbar.tsx`
 - Pill fixa centralizada, 4 links (`Início`, `Experiência`, `Stacks`, `Projetos`), zero toggle de idioma.
 - **`border-beam` discreto** acompanhando o estado ativo.
 
 ### 5.4 `ExperienceSection.tsx`
-- `AnimatedHeading` no título `H2`.
+- Container `max-w-7xl`, `AnimatedHeading` no título `H2` em escala editorial (`text-4xl sm:text-5xl lg:text-6xl`).
 - Linha vertical da timeline animada com `GSAP ScrollTrigger` (`scaleY: 0 → 1`, `transformOrigin: 'top'`, `scrub: true`).
 - Reveal escalonado dos cards (Procer).
 
-### 5.5 `StacksCarousel.tsx` & `ProjectsCarousel.tsx`
-- `AnimatedHeading` nos títulos `H2`.
-- Leve parallax/skew reativo à velocidade do `Lenis` (limitado/clamped p/ zero distorção excessiva, ex.: `skewY` clampado em `±2deg` e reset suave a `0`).
-- `ProjectsCarousel`: **`border-beam` protagonista** no hover/foco dos cards (zero `img-fx`).
-- `ProjectDetailModal`: transição **Motion spring** na entrada/saída (`AnimatePresence`), banner estático (sem `img-fx`), fechamento via `Esc`, `X` e backdrop.
+### 5.5 `StacksCarousel.tsx` (v3 — Esteira Infinita sem Cards + Modelo 3D Girando A2) & `ProjectsCarousel.tsx`
+- **Dados (`src/data/stacks.ts`)**: adicionar campo `level: 'intermediate' | 'advanced'` (e `proficiencyPct`, ex.: `intermediate = 65`, `advanced = 90` ou barra 4 segmentos `2/4`–`3/4`/`4/4` coerente):
+  - `advanced`: `java`, `spring-boot`, `javascript`.
+  - `intermediate`: `react`, `postgresql`, `nodejs`, `git`, `docker`.
+- **`StacksCarousel.tsx` (sem cards)**:
+  - `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`).
+  - **Remover bordas/caixas de card**: esteira horizontal infinita draggable (mouse drag + touch swipe + setas `<` `>` + clique no item vizinho + `ArrowLeft`/`ArrowRight`), looping contínuo suave.
+  - **Opção A2 (3D ao vivo no item central)**:
+    - Criar/integrar componente `ActiveStackModel3D.tsx` com **1 único contexto WebGL** (`THREE.WebGLRenderer({ alpha: true, antialias: true })`) que carrega e gira suavemente o `.glb` (`public/models/<slug>.glb`) **apenas do item central em foco** (pausa quando offscreen via `IntersectionObserver`, respeita `prefers-reduced-motion`, cache de modelos carregados e fallback PNG transparente se WebGL falhar).
+    - Itens **vizinhos**: renders PNG 3D transparentes (`/stacks/<slug>-stack.png`), menores/mais opacos com tilt/parallax leve.
+  - **Proficiência (Formato a)**:
+    - Item central: nome + barra discreta `#1d5eae` + rótulo traduzido (`Intermediário` / `Avançado` em PT; `Intermediate` / `Advanced` em EN).
+    - Itens vizinhos: barra mini discreta indicando o nível.
+  - Leve parallax/skew reativo à velocidade do `Lenis` (`±2deg` clampado).
+- **`ProjectsCarousel.tsx`**:
+  - Container `max-w-7xl`, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos, `skewY` clampado via `Lenis`, **`border-beam` protagonista** no hover/foco (zero `img-fx`).
+- **`ProjectDetailModal.tsx`**: transição **Motion spring** (`AnimatePresence`), banner estático (sem `img-fx`), fechamento via `Esc`, `X` e backdrop.
 
 ### 5.6 `ContactFab.tsx`
 - `metal-fx` em destaque no botão (desktop canto inferior direito; mobile ao lado da navbar pill sem sobreposição).

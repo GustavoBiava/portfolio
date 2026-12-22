@@ -1,4 +1,4 @@
-# QA-CRITERIA — Plano de Verificação & Aceite (v2)
+# QA-CRITERIA — Plano de Verificação & Aceite (v3)
 
 - **Responsável**: Leo Pereira (Quality Assurance Senior)
 - **Documentos base**: `docs/PRD.md`, `docs/FRONTEND-SPEC.md`, `docs/3D-BRIEFING.md`
@@ -15,7 +15,7 @@
 ---
 
 ## 2. Fluxo de Idiomas (`/`, `/pt`, `/en`)
-- [ ] `/` exibe loading com `thinking-orbs` (ou fallback documentado), título animado e cards PT/EN com `border-beam` contínuo; clique dispara `distortion-waves` até `/pt` ou `/en`.
+- [ ] `/` exibe loading com `thinking-orbs`, título animado e cards PT/EN com `border-beam` contínuo; clique dispara `distortion-waves` em **paleta escura customizada** (`hairlineWhite: 0`, `hairlineOpacity: 0`, **sem contornos brancos estranhos**) e navega em **~450–600ms** até `/pt` ou `/en`.
 - [ ] `document.documentElement.lang`: `pt-BR` em `/pt`, `en` em `/en`; copy e `aria-label` coerentes.
 - [ ] Navbar e Footer **sem** toggle/link de idioma.
 
@@ -39,20 +39,25 @@
 
 ---
 
-## 5. Hero 3D ASCII Flutuante & Feature Futura
+## 5. Hero Reativo, Escala Editorial & 3D ASCII Flutuante
+- [ ] **Hero (`#inicio`)**: `min-h-[100svh]`, container `max-w-7xl`, `H1` monumental (`clamp(3.5rem, 8vw, 7.5rem)`), glow radial `#1d5eae` + grid fino com máscara radial **reativos ao mouse/touch**.
 - [ ] **Zero fundo/caixa/borda**, **zero nome da stack** e **zero legenda `interactionHint`** visíveis ao redor do ASCII.
 - [ ] `<canvas>` transparente flutuando na seção com `aria-label` acessível.
 - [ ] 8 `.glb` carregam sem erro; paleta padrão `Cor GLB`; rotação 360°, mouse tilt, clique p/ avançar e **morph/transição suave de caracteres** na troca automática.
 - [ ] `IntersectionObserver` pausa animação offscreen e retoma ao voltar ao Hero.
 - [ ] Props futuras (`palette: 'model' | 'zinc' | 'accent'`, `renderMode: 'ascii' | 'mesh'`, `paused`) preservadas em `HeroAsciiCanvas.tsx`.
+- [ ] **Escala editorial**: `H2` maiores (`text-4xl sm:text-5xl lg:text-6xl`), container `max-w-7xl` nas seções.
 
 ---
 
 ## 6. Seções, Interações & Estabilidade Chromium
 - [ ] **Navbar**: fixa, seção ativa destacada, `border-beam` discreto acompanhando estado ativo.
 - [ ] **FAB de Contato**: `metal-fx` em destaque (+ `liquid-gooey` ou fallback `Motion` spring); abre 4 canais (E-mail + copiar, WhatsApp, LinkedIn, GitHub); fecha via `Esc`, `X` e backdrop.
-- [ ] **Stacks**: 8 renders 3D transparentes, loop infinito, setas, clique lateral, swipe/teclado, tilt hover spring.
-- [ ] **Projetos**: 4 desktop / 2 tablet / 1 mobile; `border-beam` protagonista no hover/foco; clique abre `ProjectDetailModal` (Motion spring, banner estático sem `img-fx`); fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
+- [ ] **Stacks (esteira infinita sem cards + 3D A2 + proficiência)**:
+  - Zero bordas/caixas de card; drag mouse, swipe touch, setas `<` `>`, clique lateral e teclado (`ArrowLeft`/`ArrowRight`) em loop contínuo.
+  - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, pausa offscreen, fallback PNG se WebGL falhar); vizinhos exibem PNG 3D transparentes.
+  - Proficiência correta e traduzida (PT/EN): `Java`, `Spring Boot`, `JavaScript` = **`Avançado`** (`Advanced`); `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker` = **`Intermediário`** (`Intermediate`); barra `#1d5eae` no centro e barra mini nos vizinhos.
+- [ ] **Projetos**: 4 desktop / 2 tablet / 1 mobile; cards generosos; `border-beam` protagonista no hover/foco; clique abre `ProjectDetailModal` (Motion spring, banner estático sem `img-fx`); fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
 - [ ] **Footer**: 1 linha (`© 2026 Gustavo Biava` + GitHub, LinkedIn, Email).
 
 ---

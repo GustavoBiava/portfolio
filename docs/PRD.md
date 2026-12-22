@@ -1,6 +1,6 @@
 # PRD — Portfólio Gustavo Biava
 
-- **Versão**: 2.0 (Consolidado — Redesign `libraries.dev` + Motion)
+- **Versão**: 3.0 (Consolidado — Escala Editorial, Hero Reativo, Stacks Infinita + 3D A2 & DistortionWave Dark)
 - **Data**: 2026-12-22
 - **Owner**: Gustavo Biava
 - **PM**: Arrascaeta
@@ -19,12 +19,12 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
 
 ---
 
-## 3. Escopo Funcional (v2)
+## 3. Escopo Funcional (v3)
 
 ### 3.1 Rotas & Idiomas
 | Rota | Função | Regras |
 | --- | --- | --- |
-| `/` | Seleção de idioma | Tela cheia minimalista dark (`#09090B`) com `thinking-orbs` no loading inicial, título principal animado (mask/split) e 2 cards (`Português` / `English`) com `border-beam` contínuo (`#1d5eae`). Ao escolher, transição marcante com `distortion-waves` para `/pt` ou `/en`. |
+| `/` | Seleção de idioma | Tela cheia minimalista dark (`#09090B`) com `thinking-orbs` no loading inicial, título principal animado (mask/split) e 2 cards (`Português` / `English`) com `border-beam` contínuo (`#1d5eae`). Ao escolher, transição rápida (`~450–550ms`, fallback `600ms`) com `distortion-waves` em **paleta escura customizada** (sem contornos brancos) para `/pt` ou `/en`. |
 | `/pt` | Portfólio completo (Português) | Conteúdo principal em `pt-BR`. |
 | `/en` | Portfólio completo (Inglês) | Conteúdo completo traduzido em `en`. |
 
@@ -40,24 +40,30 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
 
 ### 3.3 Seções da Página (`/pt` e `/en`)
 1. **Hero (`#inicio`)**
-   - Coluna texto: saudação (`Olá mundo! Eu sou`), título (`Gustavo Biava`), subtítulo (`Desenvolvedor Fullstack`) com **reveal tipográfico por linha (mask/split)** via GSAP.
+   - Full viewport (`min-h-[100svh]`), container amplo (`max-w-7xl`).
+   - **Fundo atmosférico reativo**: radial glow `#1d5eae` + grid fino com máscara radial sobre `#09090B` (sóbrio, zero neon rainbow), **reativos ao movimento do mouse e touch**.
+   - Coluna texto: saudação (`Olá mundo! Eu sou`), título monumental (`Gustavo Biava`, `clamp(3.5rem, 8vw, 7.5rem)`), subtítulo (`Desenvolvedor Fullstack`) com **reveal tipográfico por linha (mask/split)** via GSAP.
    - Coluna visual: **3D ASCII flutuante** (`canvas` transparente **sem fundo, sem borda/caixa, sem nome da stack e sem legenda `interactionHint`**) com `aria-label` acessível e parallax leve ao rolar.
    - **Paleta padrão**: **`Cor GLB`** (cores amostradas diretamente dos materiais PBR de cada `.glb`).
    - **Comportamento**: rotação contínua 360°, mouse tilt suave, clique/toque avança stack, troca automática a cada ~4–5s com **transição suave/morph de caracteres**. Respeito a `prefers-reduced-motion` (pausa rotação automática). Fallback estático (render PNG transparente) se WebGL indisponível.
 2. **Experiência (`#experiencia`)**
-   - Título principal animado (mask/split reveal).
+   - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal).
    - Timeline vertical direta (**sem** modal ou accordion): **linha vertical desenhando em tempo real com o scroll** (`ScrollTrigger` `scrub`) + reveal escalonado dos cards.
    - Itens iniciais reais:
      - **Assistente de Soluções** — *Procer Agrointeligência de Pós-Colheita* (`Jun 2025 - Atual`)
      - **Estagiário de TI** — *Procer Agrointeligência de Pós-Colheita* (`Jan 2025 - Jun 2025`)
 3. **Stacks (`#stacks`)**
-   - Título principal animado (mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
-   - Exatamente **8 tecnologias reais**: `React`, `Java`, `Spring Boot`, `JavaScript`, `PostgreSQL`, `NodeJS`, `Git`, `Docker`.
-   - Carrossel em loop infinito: 3 cards visíveis no desktop, 1 no mobile. Navegação por setas `<` `>`, clique nos cards laterais, swipe/drag e teclado.
-   - Visual dos ícones: **renders 3D transparentes** (`1024×1024`, gerados no Blender pelo Danilo) + tilt hover suave em Motion spring a 60fps.
+   - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
+   - Exatamente **8 tecnologias reais** com **proficiência confirmada**:
+     - **Avançado** (`Advanced` em EN): `Java`, `Spring Boot`, `JavaScript`.
+     - **Intermediário** (`Intermediate` em EN): `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker`.
+   - **Esteira infinita draggable (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; suporte a drag com mouse, swipe touch, setas `<` `>`, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
+   - **Visual dos ícones (Opção A2 aprovada)**:
+     - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
+     - Itens **vizinhos**: renders PNG 3D transparentes menores/mais opacos com barra mini de proficiência e parallax/tilt sutil.
 4. **Projetos (`#projetos`)**
-   - Título principal animado (mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
-   - Carrossel responsivo: 4 cards desktop, 2 tablet, 1 mobile, com setas `<` `>` e swipe.
+   - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
+   - Carrossel responsivo em container `max-w-7xl`: 4 cards desktop, 2 tablet, 1 mobile, cards mais generosos, com setas `<` `>` e swipe.
    - Card: thumbnail (`4/3`, estática c/ transição CSS leve no hover) + **`border-beam` protagonista** no hover/foco + barra inferior com título e seta.
    - Clique no card abre **modal de detalhes** com transição **Motion spring**: banner estático (sem `img-fx`), descrição completa, tags de stack, link GitHub e link Demo ao vivo.
    - Dados iniciais em placeholders centralizados em `src/data/`.
