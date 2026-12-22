@@ -3,10 +3,12 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Download } from 'lucide-react';
 import { AnimatedHeading } from './AnimatedHeading';
 import { HeroNameTitle } from './HeroNameTitle';
 import { HeroAsciiCanvas } from './HeroAsciiCanvas';
 import { HeroCodeCascade } from './HeroCodeCascade';
+import { MagneticButton } from './MagneticButton';
 import type { CascadePointerState } from './HeroCodeCascade';
 import type { Dictionary } from '@/data/i18n';
 
@@ -17,6 +19,7 @@ interface HeroSectionProps {
 export function HeroSection({ copy }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const greetingRef = useRef<HTMLParagraphElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
   const cascadePointerRef = useRef<CascadePointerState>({
     x: 0,
@@ -27,6 +30,7 @@ export function HeroSection({ copy }: HeroSectionProps) {
   useEffect(() => {
     const section = sectionRef.current;
     const greeting = greetingRef.current;
+    const cta = ctaRef.current;
     const visual = visualRef.current;
     if (!section || !visual) return;
 
@@ -95,6 +99,14 @@ export function HeroSection({ copy }: HeroSectionProps) {
           greeting,
           { opacity: 0, y: 10 },
           { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }
+        );
+      }
+
+      if (cta) {
+        gsap.fromTo(
+          cta,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.45, delay: 0.24, ease: 'power3.out' }
         );
       }
 
@@ -171,6 +183,18 @@ export function HeroSection({ copy }: HeroSectionProps) {
           >
             {copy.role}
           </AnimatedHeading>
+          <div ref={ctaRef} className="mt-8">
+            <MagneticButton className="inline-block">
+              <a
+                href={copy.cvHref}
+                download={copy.cvDownloadName}
+                className="inline-flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-[#09090B]/80 px-5 py-3 text-sm font-medium tracking-[-0.01em] text-[#F4F4F5] transition-colors duration-200 hover:border-[#1d5eae] hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5eae]"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{copy.cvLabel}</span>
+              </a>
+            </MagneticButton>
+          </div>
         </div>
 
         <div ref={visualRef} className="lg:col-span-5 will-change-transform">

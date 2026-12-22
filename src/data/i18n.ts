@@ -16,6 +16,9 @@ export interface Dictionary {
     greeting: string;
     name: string;
     role: string;
+    cvLabel: string;
+    cvHref: string;
+    cvDownloadName: string;
     canvasLabel: string;
     interactionHint: string;
   };
@@ -81,6 +84,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       greeting: 'Olá mundo! Eu sou',
       name: 'Gustavo Biava',
       role: 'Desenvolvedor Fullstack',
+      cvLabel: 'Baixar currículo',
+      cvHref: '/cv/gustavo-biava-cv-pt.pdf',
+      cvDownloadName: 'Gustavo-Biava-CV-PT.pdf',
       canvasLabel: 'Visualização 3D ASCII interativa das tecnologias principais',
       interactionHint: 'Mova o ponteiro para inclinar · Clique para avançar stack',
     },
@@ -144,6 +150,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       greeting: 'Hello world! I am',
       name: 'Gustavo Biava',
       role: 'Fullstack Developer',
+      cvLabel: 'Download CV',
+      cvHref: '/cv/gustavo-biava-cv-en.pdf',
+      cvDownloadName: 'Gustavo-Biava-CV-EN.pdf',
       canvasLabel: 'Interactive 3D ASCII visualization of core technologies',
       interactionHint: 'Move pointer to tilt · Click to cycle stack',
     },
