@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { useReducedMotion } from 'framer-motion';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import type { MotionValue } from 'framer-motion';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
 import { AnimatedHeading } from './AnimatedHeading';
@@ -19,33 +26,179 @@ interface ProjectsCarouselProps {
   items: ProjectItem[];
 }
 
+const CARD_GAP = 24;
+const DRAG_THRESHOLD_PX = 6;
+
+function wrapSlotOffset(index: number, pos: number, total: number): number {
+  const raw = (((index - pos) % total) + total) % total;
+  return raw >= total - 1 ? raw - total : raw;
+}
+
+interface ProjectBeltCardProps {
+  project: ProjectItem;
+  index: number;
+  total: number;
+  trackPos: MotionValue<number>;
+  cardWidth: number;
+  stepPx: number;
+  visibleCount: number;
+  isActive: boolean;
+  openDetailsLabel: string;
+  onOpen: (project: ProjectItem) => void;
+  onHoverChange: (id: string | null) => void;
+}
+
+function ProjectBeltCard({
+  project,
+  index,
+  total,
+  trackPos,
+  cardWidth,
+  stepPx,
+  visibleCount,
+  isActive,
+  openDetailsLabel,
+  onOpen,
+  onHoverChange,
+}: ProjectBeltCardProps) {
+  const x = useTransform(trackPos, (pos) => {
+    const offset = wrapSlotOffset(index, pos, total);
+    return offset * stepPx;
+  });
+
+  const opacity = useTransform(trackPos, (pos) => {
+    const offset = wrapSlotOffset(index, pos, total);
+    if (offset >= 0 && offset <= visibleCount - 1) return 1;
+    if (offset < 0) return Math.max(0, 1 + offset);
+    if (offset > visibleCount - 1) {
+      return Math.max(0, 1 - (offset - (visibleCount - 1)));
+    }
+    return 0;
+  });
+
+  return (
+    <motion.div
+      style={{ x, opacity, width: cardWidth }}
+      className="absolute top-2 left-0 will-change-transform"
+    >
+      <ReactiveCard maxTilt={5} borderRadius={12} className="h-full">
+        <BorderBeam
+          active={isActive}
+          size="md"
+          colorVariant="ocean"
+          staticColors
+          glowSize={0.42}
+          strength={0.9}
+          theme="dark"
+          borderRadius={12}
+          className="h-full"
+        >
+          <button
+            type="button"
+            onClick={() => onOpen(project)}
+            onMouseEnter={() => onHoverChange(project.id)}
+            onMouseLeave={() => onHoverChange(null)}
+            onFocus={() => onHoverChange(project.id)}
+            onBlur={() => onHoverChange(null)}
+            aria-label={`${project.title} — ${openDetailsLabel}`}
+            className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
+          >
+            <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
+              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 group-hover:scale-[1.02]">
+                <span className="text-xs font-medium text-[#1d5eae]">
+                  {project.accentLabel}
+                </span>
+                <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
+                  {project.summary}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
+              <span className="truncate text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                {project.title}
+              </span>
+              <ArrowUpRight
+                size={18}
+                className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
+                aria-hidden="true"
+              />
+            </div>
+          </button>
+        </BorderBeam>
+      </ReactiveCard>
+    </motion.div>
+  );
+}
+
 export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const prefersReducedMotion = useReducedMotion();
   const { subscribeVelocity } = useSmoothScroll();
   const [mounted, setMounted] = useState(false);
-  const [startIndex, setStartIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(4);
+  const [containerWidth, setContainerWidth] = useState(1216);
+  const [isDragging, setIsDragging] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
-  const pointerStartX = useRef<number | null>(null);
+
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const rawPos = useMotionValue(0);
+  const trackPos = useSpring(rawPos, {
+    stiffness: 260,
+    damping: 28,
+    mass: 0.85,
+  });
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
+
+  const dragStateRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    startPos: number;
+    lastX: number;
+    lastTime: number;
+    velocityPx: number;
+    didDrag: boolean;
+  }>({
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    startPos: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityPx: 0,
+    didDrag: false,
+  });
 
   useSectionGlow(sectionRef, 50, 40);
 
   useEffect(() => {
     setMounted(true);
-    const updateCount = () => {
+    const updateMetrics = () => {
       const w = window.innerWidth;
       if (w >= 960) setVisibleCount(4);
       else if (w >= 640) setVisibleCount(2);
       else setVisibleCount(1);
+
+      if (trackRef.current) {
+        setContainerWidth(Math.max(260, trackRef.current.clientWidth));
+      }
     };
-    updateCount();
-    window.addEventListener('resize', updateCount);
-    return () => window.removeEventListener('resize', updateCount);
+    updateMetrics();
+
+    const ro = new ResizeObserver(updateMetrics);
+    if (trackRef.current) {
+      ro.observe(trackRef.current);
+    }
+    window.addEventListener('resize', updateMetrics);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateMetrics);
+    };
   }, []);
 
   useEffect(() => {
@@ -68,14 +221,117 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     };
   }, [prefersReducedMotion, subscribeVelocity]);
 
-  const total = items.length;
-  const goPrev = () => setStartIndex((i) => (i - 1 + total) % total);
-  const goNext = () => setStartIndex((i) => (i + 1) % total);
+  useEffect(() => {
+    return () => {
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+    };
+  }, []);
 
-  const visibleProjects = Array.from(
-    { length: Math.min(visibleCount, total) },
-    (_, offset) => items[(startIndex + offset) % total]
+  const total = items.length;
+  const cardWidth = Math.max(
+    220,
+    (containerWidth - CARD_GAP * (visibleCount - 1)) / visibleCount
   );
+  const stepPx = cardWidth + CARD_GAP;
+  const trackHeight = Math.round(cardWidth * 0.75 + 78);
+
+  const snapTo = (target: number) => {
+    rawPos.set(target);
+    if (prefersReducedMotion) {
+      trackPos.jump(target);
+    }
+  };
+
+  const stepBy = (delta: number) => {
+    snapTo(Math.round(rawPos.get()) + delta);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+    suppressClickRef.current = false;
+
+    const now = performance.now();
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startPos: rawPos.get(),
+      lastX: e.clientX,
+      lastTime: now,
+      velocityPx: 0,
+      didDrag: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (drag.pointerId === null) return;
+
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.didDrag && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
+      drag.didDrag = true;
+      setIsDragging(true);
+      setHoveredId(null);
+      if (!e.currentTarget.hasPointerCapture(drag.pointerId)) {
+        e.currentTarget.setPointerCapture(drag.pointerId);
+      }
+    }
+
+    if (!drag.didDrag) return;
+
+    const now = performance.now();
+    const dt = Math.max(8, now - drag.lastTime);
+    const instantVx = ((e.clientX - drag.lastX) / dt) * 1000;
+    drag.velocityPx = drag.velocityPx * 0.45 + instantVx * 0.55;
+    drag.lastX = e.clientX;
+    drag.lastTime = now;
+
+    const nextPos = drag.startPos - dx / stepPx;
+    rawPos.set(nextPos);
+    if (prefersReducedMotion) {
+      trackPos.jump(nextPos);
+    }
+  };
+
+  const finishDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (drag.pointerId === null) return;
+
+    if (e && e.currentTarget.hasPointerCapture(drag.pointerId)) {
+      e.currentTarget.releasePointerCapture(drag.pointerId);
+    }
+
+    const hadDrag = drag.didDrag;
+    drag.pointerId = null;
+    drag.didDrag = false;
+    setIsDragging(false);
+
+    if (!hadDrag) return;
+
+    suppressClickRef.current = true;
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressTimerRef.current = null;
+    }, 60);
+
+    const currentPos = rawPos.get();
+    const velocityItems = -drag.velocityPx / stepPx;
+    const snapped = Math.round(currentPos + velocityItems * 0.14);
+    snapTo(snapped);
+  };
+
+  const handleOpenProject = (project: ProjectItem) => {
+    if (suppressClickRef.current) return;
+    setHoveredId(null);
+    setSelectedProject(project);
+  };
 
   return (
     <section
@@ -105,7 +361,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
             <MagneticButton strength={5}>
               <button
                 type="button"
-                onClick={goPrev}
+                onClick={() => stepBy(-1)}
                 aria-label={copy.prevLabel}
                 className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
               >
@@ -115,7 +371,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
             <MagneticButton strength={5}>
               <button
                 type="button"
-                onClick={goNext}
+                onClick={() => stepBy(1)}
                 aria-label={copy.nextLabel}
                 className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#27272A] bg-[#111114] text-[#F4F4F5] transition-colors hover:border-[#1d5eae] hover:bg-[#18181B]"
               >
@@ -134,91 +390,43 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') {
               e.preventDefault();
-              goPrev();
+              stepBy(-1);
             } else if (e.key === 'ArrowRight') {
               e.preventDefault();
-              goNext();
+              stepBy(1);
             }
           }}
-          onPointerDown={(e) => {
-            pointerStartX.current = e.clientX;
-          }}
-          onPointerUp={(e) => {
-            if (pointerStartX.current === null) return;
-            const dx = e.clientX - pointerStartX.current;
-            pointerStartX.current = null;
-            if (dx > 40) goPrev();
-            else if (dx < -40) goNext();
-          }}
-          className="mt-14 grid grid-cols-1 gap-6 select-none will-change-transform sm:grid-cols-2 lg:grid-cols-4"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          style={{ height: trackHeight }}
+          className={`relative mt-14 overflow-hidden select-none will-change-transform touch-pan-y ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
         >
-          {visibleProjects.map((project) => {
-            const isActive =
-              mounted &&
-              hoveredId === project.id &&
-              selectedProject === null &&
-              !prefersReducedMotion;
-            const thumbContent = (
-              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 group-hover:scale-[1.02]">
-                <span className="text-xs font-medium text-[#1d5eae]">
-                  {project.accentLabel}
-                </span>
-                <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
-                  {project.summary}
-                </p>
-              </div>
-            );
-
-            return (
-              <ReactiveCard key={project.id} maxTilt={5} borderRadius={12} className="h-full">
-                <BorderBeam
-                  active={isActive}
-                  size="md"
-                  colorVariant="ocean"
-                  staticColors
-                  glowSize={0.42}
-                  strength={0.9}
-                  theme="dark"
-                  borderRadius={12}
-                  className="h-full"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHoveredId(null);
-                      setSelectedProject(project);
-                    }}
-                    onMouseEnter={() => setHoveredId(project.id)}
-                    onMouseLeave={() =>
-                      setHoveredId((prev) => (prev === project.id ? null : prev))
-                    }
-                    onFocus={() => setHoveredId(project.id)}
-                    onBlur={() =>
-                      setHoveredId((prev) => (prev === project.id ? null : prev))
-                    }
-                    aria-label={`${project.title} — ${copy.openDetails}`}
-                    className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
-                  >
-                    {/* 4/3 thumbnail (static in carousel with subtle CSS transition) */}
-                    <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
-                      {thumbContent}
-                    </div>
-
-                    <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
-                      <span className="truncate text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                        {project.title}
-                      </span>
-                      <ArrowUpRight
-                        size={18}
-                        className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
-                </BorderBeam>
-              </ReactiveCard>
-            );
-          })}
+          {items.map((project, index) => (
+            <ProjectBeltCard
+              key={project.id}
+              project={project}
+              index={index}
+              total={total}
+              trackPos={trackPos}
+              cardWidth={cardWidth}
+              stepPx={stepPx}
+              visibleCount={visibleCount}
+              isActive={
+                mounted &&
+                !isDragging &&
+                hoveredId === project.id &&
+                selectedProject === null &&
+                !prefersReducedMotion
+              }
+              openDetailsLabel={copy.openDetails}
+              onOpen={handleOpenProject}
+              onHoverChange={(id) => setHoveredId(id)}
+            />
+          ))}
         </div>
       </div>
 

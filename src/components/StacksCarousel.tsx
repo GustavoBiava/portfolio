@@ -408,20 +408,16 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrag}
           onPointerCancel={finishDrag}
+          style={{
+            maskImage:
+              'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+          }}
           className={`relative mt-8 h-[350px] overflow-hidden py-4 select-none will-change-transform touch-pan-y sm:h-[400px] ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
-          {/* Edge fade masks */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-30 w-12 bg-gradient-to-r from-[#09090B] to-transparent sm:w-28"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-30 w-12 bg-gradient-to-l from-[#09090B] to-transparent sm:w-28"
-          />
-
           {/* Interactive 3D `.glb` stage (WebGL or software 2D canvas) positioned over center stack */}
           <div
             aria-hidden={!settled || activeModelFailed}
