@@ -186,6 +186,8 @@ export function HeroNameTitle({
 
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
+    canvas.style.width = `${cssWidth}px`;
+    canvas.style.height = `${cssHeight}px`;
     const mainCtx = canvas.getContext('2d');
     if (mainCtx) {
       mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
