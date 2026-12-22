@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #09090B;
+  --bg-alt: #0D0D10;
+  --surface: #111114;
+  --surface-hover: #18181B;
+  --border: #27272A;
+  --border-strong: #3F3F46;
+  --accent: #1d5eae;
+  --accent-hover: #256ec7;
+  --text: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-rethink-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus visible ring in #1d5eae */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hero-name-title {
+  color: #F4F4F5;
+}
+
+.hero-name-title[data-disintegrating="true"] {
+  color: transparent;
+}
