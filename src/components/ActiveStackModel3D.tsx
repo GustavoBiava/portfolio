@@ -9,9 +9,9 @@ interface ActiveStackModel3DProps {
   slug: string;
   name: string;
   glbPath: string;
+  stackImagePath: string;
   settled?: boolean;
   className?: string;
-  onWebglUnavailable?: () => void;
 }
 
 const MAX_ROT_X = (40 * Math.PI) / 180; // ±40°
@@ -25,26 +25,26 @@ function clamp(val: number, min: number, max: number): number {
  * Renders the currently focused stack's `.glb` model in a single reusable WebGL
  * context with interactive mouse/touch rotation (free Y 360°, clamped X ±40°,
  * short inertia and ~1.5s auto-rotation resume), pausing offscreen and falling
- * back to a transparent PNG on error.
+ * back to an interactive CSS 3D stage when WebGL is unavailable.
  */
 export function ActiveStackModel3D({
   slug,
   name,
   glbPath,
+  stackImagePath,
   settled = true,
   className = '',
-  onWebglUnavailable,
 }: ActiveStackModel3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cssCardRef = useRef<HTMLDivElement | null>(null);
+  const cssSheenRef = useRef<HTMLDivElement | null>(null);
   const modelCacheRef = useRef<Map<string, THREE.Group>>(new Map());
   const sceneRef = useRef<THREE.Scene | null>(null);
   const activeGroupRef = useRef<THREE.Group | null>(null);
   const activeSlugRef = useRef<string>(slug);
-  const [webglFailed, setWebglFailed] = useState(false);
+  const [useCss3dFallback, setUseCss3dFallback] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
-  const onWebglUnavailableRef = useRef(onWebglUnavailable);
-  onWebglUnavailableRef.current = onWebglUnavailable;
 
   const rotRef = useRef({
     x: 0.1,
@@ -71,8 +71,7 @@ export function ActiveStackModel3D({
     prefersReducedMotionRef.current = prefersReducedMotion;
 
     if (!isWebGLAvailable()) {
-      setWebglFailed(true);
-      onWebglUnavailableRef.current?.();
+      setUseCss3dFallback(true);
       return;
     }
 
@@ -85,8 +84,7 @@ export function ActiveStackModel3D({
         powerPreference: 'high-performance',
       });
     } catch {
-      setWebglFailed(true);
-      onWebglUnavailableRef.current?.();
+      setUseCss3dFallback(true);
       return;
     }
 
@@ -212,21 +210,22 @@ export function ActiveStackModel3D({
 
   useEffect(() => {
     activeSlugRef.current = slug;
+    const rot = rotRef.current;
+    rot.x = prefersReducedMotionRef.current ? 0.14 : 0.1;
+    rot.y = prefersReducedMotionRef.current ? 0.45 : 0;
+    rot.velX = 0;
+    rot.velY = 0;
+    rot.isInteracting = false;
+    rot.lastInteractionEnd = -AUTO_RESUME_DELAY_MS;
+
     const scene = sceneRef.current;
-    if (!scene || webglFailed) return;
+    if (!scene || useCss3dFallback) return;
 
     const attachGroup = (group: THREE.Group) => {
       if (activeSlugRef.current !== slug) return;
       if (activeGroupRef.current) {
         scene.remove(activeGroupRef.current);
       }
-      const rot = rotRef.current;
-      rot.x = prefersReducedMotionRef.current ? 0.14 : 0.1;
-      rot.y = prefersReducedMotionRef.current ? 0.45 : 0;
-      rot.velX = 0;
-      rot.velY = 0;
-      rot.isInteracting = false;
-      rot.lastInteractionEnd = -AUTO_RESUME_DELAY_MS;
       group.rotation.set(rot.x, rot.y, 0);
       scene.add(group);
       activeGroupRef.current = group;
@@ -267,17 +266,92 @@ export function ActiveStackModel3D({
       },
       undefined,
       () => {
-        if (!cancelled) setWebglFailed(true);
+        if (!cancelled) setUseCss3dFallback(true);
       }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [slug, glbPath, webglFailed]);
+  }, [slug, glbPath, useCss3dFallback]);
+
+  useEffect(() => {
+    if (!useCss3dFallback) return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const prefersReducedMotion = prefersReducedMotionRef.current;
+    let isVisible = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(container);
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const animateCss3d = (now: number) => {
+      rafId = window.requestAnimationFrame(animateCss3d);
+      if (!isVisible) {
+        lastTime = now;
+        return;
+      }
+
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const rot = rotRef.current;
+      if (!rot.isInteracting) {
+        rot.y += rot.velY * dt;
+        rot.x = clamp(rot.x + rot.velX * dt, -MAX_ROT_X, MAX_ROT_X);
+
+        const friction = Math.exp(-5.5 * dt);
+        rot.velY *= friction;
+        rot.velX *= friction;
+        if (Math.abs(rot.velY) < 0.002) rot.velY = 0;
+        if (Math.abs(rot.velX) < 0.002) rot.velX = 0;
+
+        if (!prefersReducedMotion) {
+          const idleMs = now - rot.lastInteractionEnd;
+          if (idleMs >= AUTO_RESUME_DELAY_MS) {
+            const fade = Math.min(1, (idleMs - AUTO_RESUME_DELAY_MS) / 600);
+            rot.y += dt * 0.72 * fade;
+            const targetBreathX = Math.sin(now * 0.0012) * 0.12 + 0.1;
+            rot.x += (targetBreathX - rot.x) * Math.min(1, dt * 1.8) * fade;
+          }
+        }
+      }
+
+      const degY = (rot.y * 180) / Math.PI;
+      const degX = (-rot.x * 180) / Math.PI;
+      const card = cssCardRef.current;
+      if (card) {
+        card.style.transform = `rotateX(${degX.toFixed(2)}deg) rotateY(${degY.toFixed(2)}deg)`;
+        const shadowX = Math.sin(rot.y) * -14;
+        const shadowY = Math.sin(rot.x) * 10 + 14;
+        card.style.filter = `drop-shadow(${shadowX.toFixed(1)}px ${shadowY.toFixed(1)}px 22px rgba(29, 94, 174, 0.28))`;
+      }
+
+      const sheen = cssSheenRef.current;
+      if (sheen) {
+        const sx = 50 + Math.sin(rot.y) * 32;
+        const sy = 42 - Math.sin(rot.x) * 28;
+        sheen.style.background = `radial-gradient(circle at ${sx.toFixed(1)}% ${sy.toFixed(1)}%, rgba(59, 130, 246, 0.24), rgba(29, 94, 174, 0.08) 42%, transparent 70%)`;
+      }
+    };
+
+    rafId = window.requestAnimationFrame(animateCss3d);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      io.disconnect();
+    };
+  }, [useCss3dFallback]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!settled || webglFailed) return;
+    if (!settled) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
 
@@ -334,10 +408,6 @@ export function ActiveStackModel3D({
     setIsRotating(false);
   };
 
-  if (webglFailed) {
-    return null;
-  }
-
   return (
     <div
       ref={containerRef}
@@ -345,15 +415,48 @@ export function ActiveStackModel3D({
       onPointerMove={handlePointerMove}
       onPointerUp={finishRotation}
       onPointerCancel={finishRotation}
+      style={useCss3dFallback ? { perspective: '900px' } : undefined}
       className={`relative flex items-center justify-center select-none touch-none transition-opacity duration-300 ${
         settled ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       } ${isRotating ? 'cursor-grabbing' : 'cursor-grab'} ${className}`}
     >
-      <canvas
-        ref={canvasRef}
-        aria-label={name}
-        className="h-full w-full pointer-events-none"
-      />
+      {!useCss3dFallback ? (
+        <canvas
+          ref={canvasRef}
+          aria-label={name}
+          className="h-full w-full pointer-events-none"
+        />
+      ) : (
+        <div
+          ref={cssCardRef}
+          role="img"
+          aria-label={name}
+          style={{ transformStyle: 'preserve-3d' }}
+          className="relative flex h-full w-full items-center justify-center pointer-events-none will-change-transform"
+        >
+          <img
+            src={stackImagePath}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            style={{ transform: 'translateZ(-10px) scale(0.97)' }}
+            className="absolute inset-0 h-full w-full object-contain opacity-25 brightness-50"
+          />
+          <img
+            src={stackImagePath}
+            alt={name}
+            draggable={false}
+            style={{ transform: 'translateZ(0px)' }}
+            className="relative h-full w-full object-contain"
+          />
+          <div
+            ref={cssSheenRef}
+            aria-hidden="true"
+            style={{ transform: 'translateZ(8px)' }}
+            className="pointer-events-none absolute inset-4 rounded-full mix-blend-screen"
+          />
+        </div>
+      )}
     </div>
   );
 }

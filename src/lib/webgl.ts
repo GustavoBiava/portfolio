@@ -21,7 +21,14 @@ export function isWebGLAvailable(): boolean {
       | WebGLRenderingContext
       | WebGL2RenderingContext
       | null;
-    cachedWebGLSupport = Boolean(gl && typeof gl.getParameter === 'function');
+    const isLost =
+      gl && typeof gl.isContextLost === 'function' ? gl.isContextLost() : false;
+    cachedWebGLSupport = Boolean(
+      gl && typeof gl.getParameter === 'function' && !isLost
+    );
+    if (gl && typeof gl.getExtension === 'function') {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
   } catch {
     cachedWebGLSupport = false;
   }

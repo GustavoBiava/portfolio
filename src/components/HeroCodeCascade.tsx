@@ -12,7 +12,7 @@ interface HeroCodeCascadeProps {
   pointerRef: React.MutableRefObject<CascadePointerState>;
 }
 
-const SNIPPETS = [
+const STACK_WORDS = [
   'const',
   'SELECT',
   '@RestController',
@@ -25,29 +25,54 @@ const SNIPPETS = [
   'export',
   'FROM',
   'JOIN',
-  '=>',
-  '{}',
-  '::',
-  '/>',
-  '[]',
 ];
 
-interface CascadeDrop {
+const SYMBOLS = ['=>', '{}', '::', '/>', '[]', '()', '&&', '||'];
+const CHARS = '01{}[]();:=><./_+-*#@$';
+
+interface CascadeStream {
+  colIndex: number;
   x: number;
-  y: number;
+  headY: number;
   speed: number;
-  text: string;
-  baseAlpha: number;
-  accentTint: boolean;
+  trailLen: number;
+  cellH: number;
   fontSize: number;
+  accentTint: boolean;
+  cells: string[];
 }
 
-const COL_SPACING = 56;
+const COL_SPACING = 20;
 const INTERACT_RADIUS = 190;
 
+function pickStreamCells(colIndex: number, trailLen: number): string[] {
+  const cells: string[] = new Array(trailLen);
+  const word =
+    STACK_WORDS[
+      (colIndex * 3 + Math.floor(Math.random() * STACK_WORDS.length)) %
+        STACK_WORDS.length
+    ];
+  const useWord = Math.random() < 0.55;
+  const wordStart = useWord
+    ? Math.floor(Math.random() * Math.max(1, trailLen - word.length))
+    : -1;
+
+  for (let i = 0; i < trailLen; i++) {
+    if (useWord && i >= wordStart && i < wordStart + word.length) {
+      cells[i] = word[i - wordStart];
+    } else if (Math.random() < 0.14) {
+      cells[i] = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+    } else {
+      cells[i] = CHARS[Math.floor(Math.random() * CHARS.length)];
+    }
+  }
+  return cells;
+}
+
 /**
- * Lightweight 2D Canvas falling code cascade for the Hero background.
- * Snippets fall slowly in low opacity and illuminate/decelerate/deflect near the pointer.
+ * Lightweight 2D Canvas Matrix-style falling code cascade for the Hero background.
+ * Dense vertical trails with stack snippets + symbols in sober #1d5eae / zinc tones,
+ * illuminating, decelerating and deflecting near the pointer.
  */
 export function HeroCodeCascade({ pointerRef }: HeroCodeCascadeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -64,36 +89,42 @@ export function HeroCodeCascade({ pointerRef }: HeroCodeCascadeProps) {
 
     let width = 0;
     let height = 0;
-    let drops: CascadeDrop[] = [];
+    let streams: CascadeStream[] = [];
     let smoothPtrX = -9999;
     let smoothPtrY = -9999;
     let smoothPtrStrength = 0;
 
-    const createDrop = (colIndex: number, randomY: boolean): CascadeDrop => {
-      const text = SNIPPETS[(colIndex * 5 + Math.floor(Math.random() * SNIPPETS.length)) % SNIPPETS.length];
+    const createStream = (colIndex: number, randomY: boolean): CascadeStream => {
+      const trailLen = 10 + Math.floor(Math.random() * 9);
+      const cellH = 15;
       return {
-        x: colIndex * COL_SPACING + 16 + (Math.random() - 0.5) * 14,
-        y: randomY ? Math.random() * (height + 120) - 80 : -30 - Math.random() * 140,
-        speed: 18 + Math.random() * 20,
-        text,
-        baseAlpha: 0.055 + Math.random() * 0.065,
-        accentTint: Math.random() < 0.35,
-        fontSize: Math.random() < 0.3 ? 11 : 12,
+        colIndex,
+        x: colIndex * COL_SPACING + 10,
+        headY: randomY
+          ? Math.random() * (height + trailLen * cellH) - 40
+          : -Math.random() * 160,
+        speed: 28 + Math.random() * 34,
+        trailLen,
+        cellH,
+        fontSize: Math.random() < 0.35 ? 11 : 12,
+        accentTint: Math.random() < 0.45,
+        cells: pickStreamCells(colIndex, trailLen),
       };
     };
 
-    const rebuildDrops = () => {
-      const cols = Math.max(4, Math.ceil(width / COL_SPACING));
-      const next: CascadeDrop[] = [];
+    const rebuildStreams = () => {
+      const cols = Math.max(8, Math.ceil(width / COL_SPACING));
+      const next: CascadeStream[] = [];
       for (let c = 0; c < cols; c++) {
-        next.push(createDrop(c, true));
-        if (height > 480 && c % 2 === 0) {
-          const second = createDrop(c, true);
-          second.y = (second.y + height * 0.5) % (height + 80) - 40;
+        next.push(createStream(c, true));
+        if (height > 460 && c % 2 === 0) {
+          const second = createStream(c, true);
+          second.headY =
+            ((second.headY + height * 0.52) % (height + 160)) - 60;
           next.push(second);
         }
       }
-      drops = next;
+      streams = next;
     };
 
     const drawFrame = (dt: number) => {
@@ -115,56 +146,93 @@ export function HeroCodeCascade({ pointerRef }: HeroCodeCascadeProps) {
       }
 
       ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'center';
 
-      for (let i = 0; i < drops.length; i++) {
-        const d = drops[i];
+      for (let i = 0; i < streams.length; i++) {
+        const s = streams[i];
 
-        let influence = 0;
+        let colInfluence = 0;
         let offsetX = 0;
 
         if (!prefersReducedMotion && smoothPtrStrength > 0.01) {
-          const dx = d.x - smoothPtrX;
-          const dy = d.y - smoothPtrY;
+          const midY = s.headY - s.trailLen * s.cellH * 0.35;
+          const dx = s.x - smoothPtrX;
+          const dy = midY - smoothPtrY;
           const dist = Math.hypot(dx, dy);
           if (dist < INTERACT_RADIUS) {
             const norm = 1 - dist / INTERACT_RADIUS;
-            influence = norm * norm * smoothPtrStrength;
+            colInfluence = norm * norm * smoothPtrStrength;
             const dir = dx === 0 ? 1 : Math.sign(dx);
-            offsetX = dir * influence * 14;
+            offsetX = dir * colInfluence * 14;
           }
         }
 
         if (!prefersReducedMotion) {
-          const effectiveSpeed = d.speed * (1 - 0.72 * influence);
-          d.y += effectiveSpeed * dt;
-          if (d.y > height + 40) {
-            const colIndex = Math.floor(d.x / COL_SPACING);
-            const reset = createDrop(Math.max(0, colIndex), false);
-            d.y = reset.y;
-            d.text = reset.text;
-            d.speed = reset.speed;
-            d.baseAlpha = reset.baseAlpha;
-            d.accentTint = reset.accentTint;
+          const effectiveSpeed = s.speed * (1 - 0.72 * colInfluence);
+          s.headY += effectiveSpeed * dt;
+
+          if (Math.random() < 0.06) {
+            const mutIdx = Math.floor(Math.random() * s.cells.length);
+            if (s.cells[mutIdx].length === 1) {
+              s.cells[mutIdx] = CHARS[Math.floor(Math.random() * CHARS.length)];
+            }
+          }
+
+          if (s.headY - s.trailLen * s.cellH > height + 30) {
+            const reset = createStream(s.colIndex, false);
+            s.headY = reset.headY;
+            s.speed = reset.speed;
+            s.trailLen = reset.trailLen;
+            s.accentTint = reset.accentTint;
+            s.cells = reset.cells;
           }
         }
 
-        ctx.font = `500 ${d.fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.font = `500 ${s.fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
 
-        if (influence > 0.04) {
-          // Illuminate in #1d5eae -> #3b82f6 near cursor
-          const r = Math.round(113 + (59 - 113) * influence);
-          const g = Math.round(113 + (130 - 113) * influence);
-          const b = Math.round(122 + (246 - 122) * influence);
-          const alpha = Math.min(0.62, d.baseAlpha + influence * 0.48);
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-        } else if (d.accentTint) {
-          ctx.fillStyle = `rgba(29, 94, 174, ${(d.baseAlpha * 1.45).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(161, 161, 170, ${d.baseAlpha.toFixed(3)})`;
+        for (let t = 0; t < s.trailLen; t++) {
+          const cy = s.headY - t * s.cellH;
+          if (cy < -20 || cy > height + 20) continue;
+
+          let cellInfluence = colInfluence;
+          let cellOffsetX = offsetX;
+          if (!prefersReducedMotion && smoothPtrStrength > 0.01) {
+            const dx = s.x - smoothPtrX;
+            const dy = cy - smoothPtrY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < INTERACT_RADIUS) {
+              const norm = 1 - dist / INTERACT_RADIUS;
+              cellInfluence = Math.max(
+                cellInfluence,
+                norm * norm * smoothPtrStrength
+              );
+              const dir = dx === 0 ? 1 : Math.sign(dx);
+              cellOffsetX = dir * cellInfluence * 14;
+            }
+          }
+
+          const fade = 1 - t / s.trailLen;
+          const isHead = t === 0;
+          const baseAlpha = isHead ? 0.34 : 0.025 + fade * fade * 0.19;
+
+          if (cellInfluence > 0.04) {
+            const r = Math.round(113 + (59 - 113) * cellInfluence);
+            const g = Math.round(113 + (130 - 113) * cellInfluence);
+            const b = Math.round(122 + (246 - 122) * cellInfluence);
+            const alpha = Math.min(0.75, baseAlpha + cellInfluence * 0.48);
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+          } else if (isHead) {
+            ctx.fillStyle = s.accentTint
+              ? `rgba(96, 165, 250, ${baseAlpha.toFixed(3)})`
+              : `rgba(212, 212, 216, ${(baseAlpha * 0.85).toFixed(3)})`;
+          } else if (s.accentTint) {
+            ctx.fillStyle = `rgba(29, 94, 174, ${(baseAlpha * 1.35).toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(161, 161, 170, ${baseAlpha.toFixed(3)})`;
+          }
+
+          ctx.fillText(s.cells[t], s.x + cellOffsetX, cy);
         }
-
-        ctx.fillText(d.text, d.x + offsetX, d.y);
       }
     };
 
@@ -180,7 +248,7 @@ export function HeroCodeCascade({ pointerRef }: HeroCodeCascadeProps) {
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      rebuildDrops();
+      rebuildStreams();
       if (prefersReducedMotion) {
         drawFrame(0);
       }

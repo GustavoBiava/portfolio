@@ -44,11 +44,9 @@ export function HeroAsciiCanvas({
   const pausedPropRef = useRef<boolean | undefined>(paused);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [fallbackImage, setFallbackImage] = useState<string | null>(null);
-  const [webglFailed, setWebglFailed] = useState(false);
+  const [canvasUnavailable, setCanvasUnavailable] = useState(false);
 
   const activeIndexRef = useRef(0);
-  const cycleTriggerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     paletteRef.current = palette;
@@ -70,8 +68,7 @@ export function HeroAsciiCanvas({
 
     const asciiCtx = asciiCanvas.getContext('2d');
     if (!asciiCtx) {
-      setWebglFailed(true);
-      setFallbackImage(stacks[0]?.stackImagePath ?? null);
+      setCanvasUnavailable(true);
       return;
     }
 
@@ -79,75 +76,85 @@ export function HeroAsciiCanvas({
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    if (!isWebGLAvailable()) {
-      setWebglFailed(true);
-      setFallbackImage(stacks[0]?.stackImagePath ?? null);
-      return;
+    let renderer: THREE.WebGLRenderer | null = null;
+    if (isWebGLAvailable()) {
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: meshCanvas,
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: false,
+        });
+      } catch {
+        renderer = null;
+      }
     }
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas: meshCanvas,
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance',
-        preserveDrawingBuffer: false,
-      });
-    } catch {
-      setWebglFailed(true);
-      setFallbackImage(stacks[0]?.stackImagePath ?? null);
-      return;
+    const hasWebGL = renderer !== null;
+    let scene: THREE.Scene | null = null;
+    let camera: THREE.PerspectiveCamera | null = null;
+    let pivot: THREE.Group | null = null;
+    let rt: THREE.WebGLRenderTarget | null = null;
+
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      renderer.setClearColor(0x000000, 0);
+
+      scene = new THREE.Scene();
+      scene.background = null;
+
+      camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+      camera.position.set(0, 0, 4.4);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+      keyLight.position.set(2.5, 3.0, 4.0);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 1.0);
+      fillLight.position.set(-3.0, -1.5, 2.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, 2.0);
+      rimLight.position.set(0.0, 2.5, -3.5);
+      scene.add(rimLight);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+      pivot = new THREE.Group();
+      scene.add(pivot);
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.setClearColor(0x000000, 0);
-
-    const scene = new THREE.Scene();
-    scene.background = null;
-
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-    camera.position.set(0, 0, 4.4);
-
-    // Studio lighting tuned for strong ASCII luminance contrast
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-    keyLight.position.set(2.5, 3.0, 4.0);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 1.0);
-    fillLight.position.set(-3.0, -1.5, 2.0);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    rimLight.position.set(0.0, 2.5, -3.5);
-    scene.add(rimLight);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-
-    const pivot = new THREE.Group();
-    scene.add(pivot);
-
-    // Offscreen render target for ASCII sampling
+    // Offscreen sampling buffers (WebGLRenderTarget or 2D sample canvas)
     let cols = 80;
     let rows = 40;
-    const rt = new THREE.WebGLRenderTarget(cols, rows, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-    });
     let pixelBuffer = new Uint8Array(cols * rows * 4);
+    const sampleCanvas = document.createElement('canvas');
+    const sampleCtx = !hasWebGL
+      ? sampleCanvas.getContext('2d', { willReadFrequently: true })
+      : null;
+
+    if (hasWebGL) {
+      rt = new THREE.WebGLRenderTarget(cols, rows, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+      });
+    }
 
     const resize = () => {
       const rect = stage.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
 
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
+      if (renderer && camera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       asciiCanvas.width = Math.floor(w * dpr);
@@ -156,16 +163,22 @@ export function HeroAsciiCanvas({
 
       cols = Math.max(24, Math.floor(w / CELL_W));
       rows = Math.max(14, Math.floor(h / CELL_H));
-      rt.setSize(cols, rows);
-      pixelBuffer = new Uint8Array(cols * rows * 4);
+      if (rt) {
+        rt.setSize(cols, rows);
+        pixelBuffer = new Uint8Array(cols * rows * 4);
+      }
+      sampleCanvas.width = cols;
+      sampleCanvas.height = rows;
     };
 
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
 
-    const loader = new GLTFLoader();
+    const loader = hasWebGL ? new GLTFLoader() : null;
     const modelCache = new Map<string, THREE.Group>();
+    const imageCache = new Map<string, HTMLImageElement>();
     const failedSlugs = new Set<string>();
+    let activeImage2D: HTMLImageElement | null = null;
     let disposed = false;
 
     const normalizeModel = (raw: THREE.Group): THREE.Group => {
@@ -181,6 +194,7 @@ export function HeroAsciiCanvas({
     };
 
     const loadStackModel = (slug: string, glbPath: string): Promise<THREE.Group | null> => {
+      if (!loader) return Promise.resolve(null);
       if (modelCache.has(slug)) {
         return Promise.resolve(modelCache.get(slug)!.clone());
       }
@@ -208,45 +222,91 @@ export function HeroAsciiCanvas({
       });
     };
 
+    const loadStackImage2D = (
+      slug: string,
+      imagePath: string
+    ): Promise<HTMLImageElement | null> => {
+      if (imageCache.has(slug)) {
+        return Promise.resolve(imageCache.get(slug)!);
+      }
+      if (failedSlugs.has(slug)) {
+        return Promise.resolve(null);
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          if (disposed) {
+            resolve(null);
+            return;
+          }
+          imageCache.set(slug, img);
+          resolve(img);
+        };
+        img.onerror = () => {
+          failedSlugs.add(slug);
+          resolve(null);
+        };
+        img.src = imagePath;
+      });
+    };
+
     let hasInitialModel = false;
     let morphStartTime = 0;
 
     const showStackByIndex = async (idx: number) => {
       const target = stacks[idx];
       if (!target) return;
-      const loaded = await loadStackModel(target.slug, target.glbPath);
+
+      if (hasWebGL && pivot) {
+        const loaded = await loadStackModel(target.slug, target.glbPath);
+        if (disposed) return;
+
+        if (loaded) {
+          pivot.clear();
+          pivot.add(loaded);
+          if (hasInitialModel && !prefersReducedMotion) {
+            morphStartTime = performance.now();
+          }
+          hasInitialModel = true;
+          setActiveIndex(idx);
+          activeIndexRef.current = idx;
+        }
+        return;
+      }
+
+      const loadedImg = await loadStackImage2D(
+        target.slug,
+        target.stackImagePath
+      );
       if (disposed) return;
 
-      if (loaded) {
-        pivot.clear();
-        pivot.add(loaded);
+      if (loadedImg) {
+        activeImage2D = loadedImg;
         if (hasInitialModel && !prefersReducedMotion) {
           morphStartTime = performance.now();
         }
         hasInitialModel = true;
-        setFallbackImage(null);
         setActiveIndex(idx);
         activeIndexRef.current = idx;
-      } else if (pivot.children.length === 0) {
-        // Only show static fallback if no model is currently displayed at all
-        setFallbackImage(target.stackImagePath);
       }
     };
 
-    // Start with the first available model (pre-seed spring-boot if react isn't ready yet)
     (async () => {
       await showStackByIndex(0);
-      if (pivot.children.length === 0) {
+      if (hasWebGL && pivot && pivot.children.length === 0) {
         const springIdx = stacks.findIndex((s) => s.slug === 'spring-boot');
         if (springIdx >= 0) {
           await showStackByIndex(springIdx);
         }
       }
-      // Pre-cache remaining models in background
       for (const s of stacks) {
         if (disposed) break;
-        if (!modelCache.has(s.slug) && !failedSlugs.has(s.slug)) {
-          await loadStackModel(s.slug, s.glbPath);
+        if (hasWebGL) {
+          if (!modelCache.has(s.slug) && !failedSlugs.has(s.slug)) {
+            await loadStackModel(s.slug, s.glbPath);
+          }
+        } else if (!imageCache.has(s.slug) && !failedSlugs.has(s.slug)) {
+          await loadStackImage2D(s.slug, s.stackImagePath);
         }
       }
     })();
@@ -262,8 +322,6 @@ export function HeroAsciiCanvas({
         }
       }
     };
-
-    cycleTriggerRef.current = advanceStack;
 
     let lastTime = performance.now();
     let rafId = 0;
@@ -324,13 +382,27 @@ export function HeroAsciiCanvas({
       advanceStack();
     };
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        spinVelocity = Math.min(spinVelocity + 2.8, 5.5);
+        advanceStack();
+      }
+    };
+
     stage.addEventListener('pointermove', handlePointerMove);
     stage.addEventListener('pointerleave', handlePointerLeave);
     stage.addEventListener('touchmove', handleTouchMove, { passive: true });
     stage.addEventListener('touchend', handleTouchEnd, { passive: true });
     stage.addEventListener('click', handleClick);
+    stage.addEventListener('keydown', handleKeyDown);
 
-    const renderAscii = (now: number, dt: number) => {
+    const renderAsciiFromPixels = (
+      pixels: Uint8Array | Uint8ClampedArray,
+      flipY: boolean,
+      now: number,
+      dt: number
+    ) => {
       const rect = stage.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
@@ -342,11 +414,6 @@ export function HeroAsciiCanvas({
       } else {
         pointerLocal.strength = 0;
       }
-
-      renderer.setRenderTarget(rt);
-      renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, pixelBuffer);
-      renderer.setRenderTarget(null);
 
       asciiCtx.clearRect(0, 0, w, h);
 
@@ -366,16 +433,16 @@ export function HeroAsciiCanvas({
       const hoverActive = !prefersReducedMotion && pointerLocal.strength > 0.01;
 
       for (let y = 0; y < rows; y++) {
-        const srcY = rows - 1 - y;
+        const srcY = flipY ? rows - 1 - y : y;
         const py = offsetY + y * CELL_H;
         for (let x = 0; x < cols; x++) {
           const idx = (srcY * cols + x) * 4;
-          const a = pixelBuffer[idx + 3];
+          const a = pixels[idx + 3];
           if (a < 18) continue;
 
-          const r = pixelBuffer[idx];
-          const g = pixelBuffer[idx + 1];
-          const b = pixelBuffer[idx + 2];
+          const r = pixels[idx];
+          const g = pixels[idx + 1];
+          const b = pixels[idx + 2];
 
           const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
           if (lum < 0.045) continue;
@@ -461,6 +528,8 @@ export function HeroAsciiCanvas({
       asciiCtx.globalAlpha = 1;
     };
 
+    let spinAngle2D = 0;
+
     const tick = (now: number) => {
       if (disposed || !isInView) {
         rafId = 0;
@@ -472,20 +541,56 @@ export function HeroAsciiCanvas({
 
       const isPaused = pausedPropRef.current ?? prefersReducedMotion;
       if (!isPaused) {
-        pivot.rotation.y += spinVelocity * dt;
+        if (pivot) {
+          pivot.rotation.y += spinVelocity * dt;
+        }
+        spinAngle2D += spinVelocity * dt;
         spinVelocity += (0.65 - spinVelocity) * Math.min(1, dt * 3.0);
       }
 
       currentTiltX += (targetTiltX - currentTiltX) * Math.min(1, dt * 8.0);
       currentTiltY += (targetTiltY - currentTiltY) * Math.min(1, dt * 8.0);
-      pivot.rotation.x = currentTiltX;
-      pivot.rotation.z = -currentTiltY * 0.25;
 
-      if (renderModeRef.current === 'mesh') {
-        renderer.setRenderTarget(null);
-        renderer.render(scene, camera);
-      } else {
-        renderAscii(now, dt);
+      if (renderer && scene && camera && pivot && rt) {
+        pivot.rotation.x = currentTiltX;
+        pivot.rotation.z = -currentTiltY * 0.25;
+
+        if (renderModeRef.current === 'mesh') {
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+        } else {
+          renderer.setRenderTarget(rt);
+          renderer.render(scene, camera);
+          renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, pixelBuffer);
+          renderer.setRenderTarget(null);
+          renderAsciiFromPixels(pixelBuffer, true, now, dt);
+        }
+      } else if (sampleCtx && activeImage2D) {
+        sampleCtx.clearRect(0, 0, cols, rows);
+        sampleCtx.save();
+        sampleCtx.translate(cols * 0.5 + currentTiltY * 2.5, rows * 0.5 + currentTiltX * 2.5);
+        sampleCtx.rotate(-currentTiltY * 0.16);
+        const scaleX = isPaused ? 1 : 0.64 + 0.36 * Math.cos(spinAngle2D);
+        sampleCtx.scale(scaleX, 1);
+
+        const imgAspect =
+          activeImage2D.naturalHeight > 0
+            ? activeImage2D.naturalWidth / activeImage2D.naturalHeight
+            : 1;
+        const maxDrawH = rows * 0.82;
+        const maxDrawW = cols * 0.82;
+        let drawW = maxDrawH * imgAspect * (CELL_H / CELL_W);
+        let drawH = maxDrawH;
+        if (drawW > maxDrawW) {
+          drawW = maxDrawW;
+          drawH = drawW / (imgAspect * (CELL_H / CELL_W));
+        }
+
+        sampleCtx.drawImage(activeImage2D, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        sampleCtx.restore();
+
+        const imgData = sampleCtx.getImageData(0, 0, cols, rows).data;
+        renderAsciiFromPixels(imgData, false, now, dt);
       }
     };
 
@@ -520,39 +625,13 @@ export function HeroAsciiCanvas({
       stage.removeEventListener('touchmove', handleTouchMove);
       stage.removeEventListener('touchend', handleTouchEnd);
       stage.removeEventListener('click', handleClick);
-      rt.dispose();
-      renderer.dispose();
+      stage.removeEventListener('keydown', handleKeyDown);
+      rt?.dispose();
+      renderer?.dispose();
     };
   }, []);
 
   const currentStack = stacks[activeIndex] ?? stacks[0];
-  const isFallbackMode = webglFailed || Boolean(fallbackImage);
-
-  useEffect(() => {
-    if (!isFallbackMode) return;
-    const advanceFallback = () => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % stacks.length;
-        activeIndexRef.current = next;
-        return next;
-      });
-    };
-    cycleTriggerRef.current = advanceFallback;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    const timer = window.setInterval(() => {
-      const isPaused = pausedPropRef.current ?? prefersReducedMotion;
-      if (!isPaused) {
-        advanceFallback();
-      }
-    }, CYCLE_INTERVAL_MS);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isFallbackMode]);
 
   return (
     <div className="relative flex w-full flex-col">
@@ -561,24 +640,9 @@ export function HeroAsciiCanvas({
         role="button"
         tabIndex={0}
         aria-label={`${ariaLabel} — ${currentStack.name}`}
-        onClick={() => {
-          if (isFallbackMode) {
-            cycleTriggerRef.current?.();
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            cycleTriggerRef.current?.();
-          }
-        }}
-        className={`relative mx-auto aspect-square w-full max-w-[440px] select-none touch-none lg:mx-0 lg:ml-auto ${
-          isFallbackMode
-            ? 'cursor-pointer'
-            : 'cursor-grab active:cursor-grabbing'
-        }`}
+        className="relative mx-auto aspect-square w-full max-w-[440px] cursor-pointer select-none touch-none lg:mx-0 lg:ml-auto"
       >
-        {!isFallbackMode ? (
+        {!canvasUnavailable ? (
           <>
             <canvas
               ref={meshCanvasRef}
