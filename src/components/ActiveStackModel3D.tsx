@@ -4,14 +4,33 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isWebGLAvailable } from '@/lib/webgl';
+import {
+  createSoftwareRenderScratch,
+  loadSoftwareGlbModel,
+  renderSoftwareGlbMesh,
+} from '@/lib/softwareGlbRenderer';
+import type { SoftwareGlbMesh } from '@/lib/softwareGlbRenderer';
 
 interface ActiveStackModel3DProps {
   slug: string;
   name: string;
   glbPath: string;
-  stackImagePath: string;
   settled?: boolean;
   className?: string;
+  onModelError?: (failed: boolean) => void;
+}
+
+interface RotationState {
+  x: number;
+  y: number;
+  velX: number;
+  velY: number;
+  isInteracting: boolean;
+  lastInteractionEnd: number;
+  pointerId: number | null;
+  lastClientX: number;
+  lastClientY: number;
+  lastMoveTime: number;
 }
 
 const MAX_ROT_X = (40 * Math.PI) / 180; // ±40°
@@ -21,39 +40,70 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+function stepRotation(
+  rot: RotationState,
+  dt: number,
+  now: number,
+  prefersReducedMotion: boolean
+): void {
+  if (rot.isInteracting) return;
+
+  rot.y += rot.velY * dt;
+  rot.x = clamp(rot.x + rot.velX * dt, -MAX_ROT_X, MAX_ROT_X);
+
+  const friction = Math.exp(-5.5 * dt);
+  rot.velY *= friction;
+  rot.velX *= friction;
+  if (Math.abs(rot.velY) < 0.002) rot.velY = 0;
+  if (Math.abs(rot.velX) < 0.002) rot.velX = 0;
+
+  if (!prefersReducedMotion) {
+    const idleMs = now - rot.lastInteractionEnd;
+    if (idleMs >= AUTO_RESUME_DELAY_MS) {
+      const fade = Math.min(1, (idleMs - AUTO_RESUME_DELAY_MS) / 600);
+      rot.y += dt * 0.8 * fade;
+      const targetBreathX = Math.sin(now * 0.0012) * 0.12 + 0.1;
+      rot.x += (targetBreathX - rot.x) * Math.min(1, dt * 1.8) * fade;
+    }
+  }
+}
+
 /**
  * Renders the currently focused stack's `.glb` model in a single reusable WebGL
- * context with interactive mouse/touch rotation (free Y 360°, clamped X ±40°,
- * short inertia and ~1.5s auto-rotation resume), pausing offscreen and falling
- * back to an interactive CSS 3D stage when WebGL is unavailable.
+ * context, or via a software 2D canvas `.glb` renderer when WebGL is unavailable,
+ * with interactive mouse/touch rotation (free Y 360°, clamped X ±40°, short
+ * inertia and ~1.5s auto-rotation resume) and offscreen pause.
  */
 export function ActiveStackModel3D({
   slug,
   name,
   glbPath,
-  stackImagePath,
   settled = true,
   className = '',
+  onModelError,
 }: ActiveStackModel3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cssCardRef = useRef<HTMLDivElement | null>(null);
-  const cssSheenRef = useRef<HTMLDivElement | null>(null);
   const modelCacheRef = useRef<Map<string, THREE.Group>>(new Map());
   const sceneRef = useRef<THREE.Scene | null>(null);
   const activeGroupRef = useRef<THREE.Group | null>(null);
+  const softwareMeshRef = useRef<SoftwareGlbMesh | null>(null);
+  const softwareDirtyRef = useRef(true);
   const activeSlugRef = useRef<string>(slug);
-  const [useCss3dFallback, setUseCss3dFallback] = useState(false);
+  const onModelErrorRef = useRef(onModelError);
+  onModelErrorRef.current = onModelError;
+
+  const [useSoftwareRenderer, setUseSoftwareRenderer] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
 
-  const rotRef = useRef({
+  const rotRef = useRef<RotationState>({
     x: 0.1,
     y: 0,
     velX: 0,
     velY: 0,
     isInteracting: false,
     lastInteractionEnd: -AUTO_RESUME_DELAY_MS,
-    pointerId: null as number | null,
+    pointerId: null,
     lastClientX: 0,
     lastClientY: 0,
     lastMoveTime: 0,
@@ -71,7 +121,7 @@ export function ActiveStackModel3D({
     prefersReducedMotionRef.current = prefersReducedMotion;
 
     if (!isWebGLAvailable()) {
-      setUseCss3dFallback(true);
+      setUseSoftwareRenderer(true);
       return;
     }
 
@@ -84,7 +134,7 @@ export function ActiveStackModel3D({
         powerPreference: 'high-performance',
       });
     } catch {
-      setUseCss3dFallback(true);
+      setUseSoftwareRenderer(true);
       return;
     }
 
@@ -155,26 +205,7 @@ export function ActiveStackModel3D({
       const rot = rotRef.current;
 
       if (group) {
-        if (!rot.isInteracting) {
-          rot.y += rot.velY * dt;
-          rot.x = clamp(rot.x + rot.velX * dt, -MAX_ROT_X, MAX_ROT_X);
-
-          const friction = Math.exp(-5.5 * dt);
-          rot.velY *= friction;
-          rot.velX *= friction;
-          if (Math.abs(rot.velY) < 0.002) rot.velY = 0;
-          if (Math.abs(rot.velX) < 0.002) rot.velX = 0;
-
-          if (!prefersReducedMotion) {
-            const idleMs = now - rot.lastInteractionEnd;
-            if (idleMs >= AUTO_RESUME_DELAY_MS) {
-              const fade = Math.min(1, (idleMs - AUTO_RESUME_DELAY_MS) / 600);
-              rot.y += dt * 0.8 * fade;
-              const targetBreathX = Math.sin(now * 0.0012) * 0.12 + 0.1;
-              rot.x += (targetBreathX - rot.x) * Math.min(1, dt * 1.8) * fade;
-            }
-          }
-        }
+        stepRotation(rot, dt, now, prefersReducedMotion);
         group.rotation.set(rot.x, rot.y, 0);
       }
 
@@ -217,9 +248,32 @@ export function ActiveStackModel3D({
     rot.velY = 0;
     rot.isInteracting = false;
     rot.lastInteractionEnd = -AUTO_RESUME_DELAY_MS;
+    softwareDirtyRef.current = true;
+
+    if (useSoftwareRenderer) {
+      let cancelled = false;
+      softwareMeshRef.current = null;
+
+      loadSoftwareGlbModel(glbPath)
+        .then((mesh) => {
+          if (cancelled || activeSlugRef.current !== slug) return;
+          softwareMeshRef.current = mesh;
+          softwareDirtyRef.current = true;
+          onModelErrorRef.current?.(false);
+        })
+        .catch(() => {
+          if (cancelled || activeSlugRef.current !== slug) return;
+          softwareMeshRef.current = null;
+          onModelErrorRef.current?.(true);
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
 
     const scene = sceneRef.current;
-    if (!scene || useCss3dFallback) return;
+    if (!scene) return;
 
     const attachGroup = (group: THREE.Group) => {
       if (activeSlugRef.current !== slug) return;
@@ -229,6 +283,7 @@ export function ActiveStackModel3D({
       group.rotation.set(rot.x, rot.y, 0);
       scene.add(group);
       activeGroupRef.current = group;
+      onModelErrorRef.current?.(false);
     };
 
     const cached = modelCacheRef.current.get(slug);
@@ -266,21 +321,43 @@ export function ActiveStackModel3D({
       },
       undefined,
       () => {
-        if (!cancelled) setUseCss3dFallback(true);
+        if (!cancelled) setUseSoftwareRenderer(true);
       }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [slug, glbPath, useCss3dFallback]);
+  }, [slug, glbPath, useSoftwareRenderer]);
 
   useEffect(() => {
-    if (!useCss3dFallback) return;
+    if (!useSoftwareRenderer) return;
     const container = containerRef.current;
-    if (!container) return;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
     const prefersReducedMotion = prefersReducedMotionRef.current;
+    const scratch = createSoftwareRenderScratch(2048);
+    let cssW = Math.max(120, Math.round(container.clientWidth));
+    let cssH = Math.max(120, Math.round(container.clientHeight));
+
+    const updateSize = () => {
+      cssW = Math.max(120, Math.round(container.clientWidth));
+      cssH = Math.max(120, Math.round(container.clientHeight));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      softwareDirtyRef.current = true;
+    };
+    updateSize();
+
+    const resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(container);
+
     let isVisible = true;
     const io = new IntersectionObserver(
       (entries) => {
@@ -293,8 +370,8 @@ export function ActiveStackModel3D({
     let rafId = 0;
     let lastTime = performance.now();
 
-    const animateCss3d = (now: number) => {
-      rafId = window.requestAnimationFrame(animateCss3d);
+    const animateSoftware = (now: number) => {
+      rafId = window.requestAnimationFrame(animateSoftware);
       if (!isVisible) {
         lastTime = now;
         return;
@@ -303,52 +380,37 @@ export function ActiveStackModel3D({
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
+      const mesh = softwareMeshRef.current;
+      if (!mesh) {
+        ctx.clearRect(0, 0, cssW, cssH);
+        return;
+      }
+
       const rot = rotRef.current;
-      if (!rot.isInteracting) {
-        rot.y += rot.velY * dt;
-        rot.x = clamp(rot.x + rot.velX * dt, -MAX_ROT_X, MAX_ROT_X);
+      const shouldStep =
+        !prefersReducedMotion ||
+        rot.isInteracting ||
+        rot.velX !== 0 ||
+        rot.velY !== 0;
 
-        const friction = Math.exp(-5.5 * dt);
-        rot.velY *= friction;
-        rot.velX *= friction;
-        if (Math.abs(rot.velY) < 0.002) rot.velY = 0;
-        if (Math.abs(rot.velX) < 0.002) rot.velX = 0;
-
-        if (!prefersReducedMotion) {
-          const idleMs = now - rot.lastInteractionEnd;
-          if (idleMs >= AUTO_RESUME_DELAY_MS) {
-            const fade = Math.min(1, (idleMs - AUTO_RESUME_DELAY_MS) / 600);
-            rot.y += dt * 0.72 * fade;
-            const targetBreathX = Math.sin(now * 0.0012) * 0.12 + 0.1;
-            rot.x += (targetBreathX - rot.x) * Math.min(1, dt * 1.8) * fade;
-          }
-        }
+      if (shouldStep) {
+        stepRotation(rot, dt, now, prefersReducedMotion);
+        softwareDirtyRef.current = true;
       }
 
-      const degY = (rot.y * 180) / Math.PI;
-      const degX = (-rot.x * 180) / Math.PI;
-      const card = cssCardRef.current;
-      if (card) {
-        card.style.transform = `rotateX(${degX.toFixed(2)}deg) rotateY(${degY.toFixed(2)}deg)`;
-        const shadowX = Math.sin(rot.y) * -14;
-        const shadowY = Math.sin(rot.x) * 10 + 14;
-        card.style.filter = `drop-shadow(${shadowX.toFixed(1)}px ${shadowY.toFixed(1)}px 22px rgba(29, 94, 174, 0.28))`;
-      }
-
-      const sheen = cssSheenRef.current;
-      if (sheen) {
-        const sx = 50 + Math.sin(rot.y) * 32;
-        const sy = 42 - Math.sin(rot.x) * 28;
-        sheen.style.background = `radial-gradient(circle at ${sx.toFixed(1)}% ${sy.toFixed(1)}%, rgba(59, 130, 246, 0.24), rgba(29, 94, 174, 0.08) 42%, transparent 70%)`;
+      if (softwareDirtyRef.current) {
+        softwareDirtyRef.current = false;
+        renderSoftwareGlbMesh(ctx, cssW, cssH, mesh, rot.x, rot.y, scratch);
       }
     };
 
-    rafId = window.requestAnimationFrame(animateCss3d);
+    rafId = window.requestAnimationFrame(animateSoftware);
     return () => {
       window.cancelAnimationFrame(rafId);
       io.disconnect();
+      resizeObserver.disconnect();
     };
-  }, [useCss3dFallback]);
+  }, [useSoftwareRenderer]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!settled) return;
@@ -392,6 +454,7 @@ export function ActiveStackModel3D({
     rot.lastClientX = e.clientX;
     rot.lastClientY = e.clientY;
     rot.lastMoveTime = now;
+    softwareDirtyRef.current = true;
   };
 
   const finishRotation = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -415,48 +478,15 @@ export function ActiveStackModel3D({
       onPointerMove={handlePointerMove}
       onPointerUp={finishRotation}
       onPointerCancel={finishRotation}
-      style={useCss3dFallback ? { perspective: '900px' } : undefined}
       className={`relative flex items-center justify-center select-none touch-none transition-opacity duration-300 ${
         settled ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       } ${isRotating ? 'cursor-grabbing' : 'cursor-grab'} ${className}`}
     >
-      {!useCss3dFallback ? (
-        <canvas
-          ref={canvasRef}
-          aria-label={name}
-          className="h-full w-full pointer-events-none"
-        />
-      ) : (
-        <div
-          ref={cssCardRef}
-          role="img"
-          aria-label={name}
-          style={{ transformStyle: 'preserve-3d' }}
-          className="relative flex h-full w-full items-center justify-center pointer-events-none will-change-transform"
-        >
-          <img
-            src={stackImagePath}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            style={{ transform: 'translateZ(-10px) scale(0.97)' }}
-            className="absolute inset-0 h-full w-full object-contain opacity-25 brightness-50"
-          />
-          <img
-            src={stackImagePath}
-            alt={name}
-            draggable={false}
-            style={{ transform: 'translateZ(0px)' }}
-            className="relative h-full w-full object-contain"
-          />
-          <div
-            ref={cssSheenRef}
-            aria-hidden="true"
-            style={{ transform: 'translateZ(8px)' }}
-            className="pointer-events-none absolute inset-4 rounded-full mix-blend-screen"
-          />
-        </div>
-      )}
+      <canvas
+        ref={canvasRef}
+        aria-label={name}
+        className="h-full w-full pointer-events-none"
+      />
     </div>
   );
 }

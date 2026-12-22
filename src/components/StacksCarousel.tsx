@@ -162,6 +162,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [stepPx, setStepPx] = useState(245);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [activeModelFailed, setActiveModelFailed] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -421,17 +422,17 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
             className="pointer-events-none absolute inset-y-0 right-0 z-30 w-12 bg-gradient-to-l from-[#09090B] to-transparent sm:w-28"
           />
 
-          {/* Interactive 3D stage (WebGL .glb or CSS 3D fallback) positioned over center stack */}
+          {/* Interactive 3D `.glb` stage (WebGL or software 2D canvas) positioned over center stack */}
           <div
-            aria-hidden={!settled}
+            aria-hidden={!settled || activeModelFailed}
             className="pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-[calc(50%+38px)]"
           >
             <ActiveStackModel3D
               slug={activeStack.slug}
               name={activeStack.name}
               glbPath={activeStack.glbPath}
-              stackImagePath={activeStack.stackImagePath}
-              settled={settled && !isDragging}
+              settled={settled && !isDragging && !activeModelFailed}
+              onModelError={setActiveModelFailed}
               className="h-60 w-60 sm:h-72 sm:w-72"
             />
           </div>
@@ -445,7 +446,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
               trackPos={trackPos}
               stepPx={stepPx}
               activeIndex={activeIndex}
-              settled={settled && !isDragging}
+              settled={settled && !isDragging && !activeModelFailed}
               hasImageError={Boolean(failedImages[stack.slug])}
               levelLabel={copy.levels[stack.level]}
               proficiencyLabel={copy.proficiencyLabel}
