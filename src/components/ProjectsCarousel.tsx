@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
-import { ImageGeneration } from 'img-fx';
 import { ProjectDetailModal } from './ProjectDetailModal';
 import type { ProjectItem } from '@/data/projects';
 import type { Dictionary } from '@/data/i18n';
@@ -151,33 +150,9 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                   aria-label={`${project.title} — ${copy.openDetails}`}
                   className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
                 >
-                  {/* 4/3 thumbnail with img-fx kept mounted post-hydration and paused when idle */}
+                  {/* 4/3 thumbnail (static in carousel; single controlled img-fx lives in ProjectDetailModal) */}
                   <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
-                    {mounted ? (
-                      <ImageGeneration
-                        preset="sweep-gradient"
-                        theme="dark"
-                        cardBg="#09090B"
-                        colors={[
-                          '#1d5eae',
-                          '#256ec7',
-                          '#18181B',
-                          '#27272A',
-                          '#111114',
-                          null,
-                          null,
-                        ]}
-                        strength={isActive ? 0.28 : 0}
-                        pixelScale={1}
-                        borderRadius={8}
-                        paused={!isActive}
-                        className="h-full w-full"
-                      >
-                        {thumbContent}
-                      </ImageGeneration>
-                    ) : (
-                      thumbContent
-                    )}
+                    {thumbContent}
                   </div>
 
                   <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">

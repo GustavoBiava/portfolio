@@ -249,9 +249,13 @@ export function HeroAsciiCanvas({
 
     cycleTriggerRef.current = advanceStack;
 
+    let lastTime = performance.now();
+    let rafId = 0;
+    let isInView = true;
+
     const cycleTimer = window.setInterval(() => {
       const isPaused = pausedPropRef.current ?? prefersReducedMotion;
-      if (!isPaused) {
+      if (!isPaused && isInView) {
         advanceStack();
       }
     }, CYCLE_INTERVAL_MS);
@@ -284,9 +288,6 @@ export function HeroAsciiCanvas({
     stage.addEventListener('pointermove', handlePointerMove);
     stage.addEventListener('pointerleave', handlePointerLeave);
     stage.addEventListener('click', handleClick);
-
-    let lastTime = performance.now();
-    let rafId = 0;
 
     const renderAscii = () => {
       const rect = stage.getBoundingClientRect();
@@ -351,6 +352,10 @@ export function HeroAsciiCanvas({
     };
 
     const tick = (now: number) => {
+      if (disposed || !isInView) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(tick);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -374,12 +379,30 @@ export function HeroAsciiCanvas({
       }
     };
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          isInView = entry.isIntersecting;
+          if (isInView && !disposed && rafId === 0) {
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(tick);
+          } else if (!isInView && rafId !== 0) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(stage);
+
     resize();
     rafId = requestAnimationFrame(tick);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      io.disconnect();
       window.clearInterval(cycleTimer);
       ro.disconnect();
       stage.removeEventListener('pointermove', handlePointerMove);

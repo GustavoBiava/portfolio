@@ -1,9 +1,21 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Github, X } from 'lucide-react';
+import { ImageGeneration } from 'img-fx';
 import type { ProjectItem } from '@/data/projects';
 import type { Dictionary } from '@/data/i18n';
+
+const MODAL_IMG_FX_COLORS: (string | null)[] = [
+  '#1d5eae',
+  '#256ec7',
+  '#18181B',
+  '#27272A',
+  '#111114',
+  null,
+  null,
+];
 
 interface ProjectDetailModalProps {
   project: ProjectItem | null;
@@ -16,6 +28,7 @@ export function ProjectDetailModal({
   copy,
   onClose,
 }: ProjectDetailModalProps) {
+  const prefersReducedMotion = useReducedMotion();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -66,6 +79,26 @@ export function ProjectDetailModal({
           >
             <X size={16} aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="mt-4 aspect-[16/7] w-full overflow-hidden rounded-[8px] border border-[#27272A] bg-[#09090B]">
+          <ImageGeneration
+            preset="sweep-gradient"
+            theme="dark"
+            cardBg="#09090B"
+            colors={MODAL_IMG_FX_COLORS}
+            strength={0.28}
+            pixelScale={1}
+            borderRadius={8}
+            paused={Boolean(prefersReducedMotion)}
+            className="h-full w-full"
+          >
+            <div className="flex h-full w-full items-end justify-between p-4">
+              <span className="text-xs font-medium text-[#A1A1AA]">
+                {project.summary}
+              </span>
+            </div>
+          </ImageGeneration>
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA]">
