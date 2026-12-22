@@ -134,9 +134,33 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
                       {item.company}
                     </p>
 
-                    <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-                      {item.summary}
-                    </p>
+                    <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+                      {item.highlights.map((highlight) => (
+                        <li key={highlight.text} className="space-y-2">
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d5eae]"
+                            />
+                            <span>{highlight.text}</span>
+                          </div>
+
+                          {highlight.details && highlight.details.length > 0 && (
+                            <ul className="ml-4 space-y-1.5 border-l border-[#3F3F46] pl-3.5 text-xs leading-relaxed text-[#A1A1AA]/90 sm:text-sm">
+                              {highlight.details.map((detail) => (
+                                <li key={detail} className="flex items-start gap-2">
+                                  <span
+                                    aria-hidden="true"
+                                    className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#52525B]"
+                                  />
+                                  <span>{detail}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
                   </article>
                 </ReactiveCard>
               </div>
