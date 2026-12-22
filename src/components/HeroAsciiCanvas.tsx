@@ -109,7 +109,7 @@ export function HeroAsciiCanvas({
       scene.background = null;
 
       camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-      camera.position.set(0, 0, 4.4);
+      camera.position.set(0, 0, 4.5);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
       keyLight.position.set(2.5, 3.0, 4.0);
@@ -189,7 +189,7 @@ export function HeroAsciiCanvas({
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z) || 1;
       raw.position.sub(center);
-      raw.scale.setScalar(2.1 / maxDim);
+      raw.scale.setScalar(2.65 / maxDim);
       wrapper.add(raw);
       return wrapper;
     };
@@ -588,15 +588,15 @@ export function HeroAsciiCanvas({
         sampleCtx.save();
         sampleCtx.translate(cols * 0.5 + currentTiltY * 2.5, rows * 0.5 + currentTiltX * 2.5);
         sampleCtx.rotate(-currentTiltY * 0.16);
-        const scaleX = isPaused ? 1 : 0.64 + 0.36 * Math.cos(spinAngle2D);
+        const scaleX = isPaused ? 1 : 0.8 + 0.2 * Math.cos(spinAngle2D);
         sampleCtx.scale(scaleX, 1);
 
         const imgAspect =
           activeImage2D.naturalHeight > 0
             ? activeImage2D.naturalWidth / activeImage2D.naturalHeight
             : 1;
-        const maxDrawH = rows * 0.82;
-        const maxDrawW = cols * 0.82;
+        const maxDrawH = rows * 0.94;
+        const maxDrawW = cols * 0.94;
         let drawW = maxDrawH * imgAspect * (CELL_H / CELL_W);
         let drawH = maxDrawH;
         if (drawW > maxDrawW) {
@@ -658,12 +658,8 @@ export function HeroAsciiCanvas({
         role="button"
         tabIndex={0}
         aria-label={`${ariaLabel} — ${currentStack.name}`}
-        className="relative mx-auto aspect-square w-full max-w-[440px] cursor-pointer select-none touch-none lg:mx-0 lg:ml-auto"
+        className="relative mx-auto aspect-square w-full max-w-[520px] cursor-pointer select-none touch-none lg:mx-0 lg:ml-auto"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.35)_48%,transparent_76%)]"
-        />
         {!canvasUnavailable ? (
           <>
             <canvas
