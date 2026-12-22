@@ -359,21 +359,11 @@ export function HeroAsciiCanvas({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       updatePointerFromClient(e.clientX, e.clientY);
     };
 
     const handlePointerLeave = () => {
-      targetTiltX = 0;
-      targetTiltY = 0;
-      pointerLocal.active = false;
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      if (touch) updatePointerFromClient(touch.clientX, touch.clientY);
-    };
-
-    const handleTouchEnd = () => {
       targetTiltX = 0;
       targetTiltY = 0;
       pointerLocal.active = false;
@@ -394,8 +384,6 @@ export function HeroAsciiCanvas({
 
     stage.addEventListener('pointermove', handlePointerMove);
     stage.addEventListener('pointerleave', handlePointerLeave);
-    stage.addEventListener('touchmove', handleTouchMove, { passive: true });
-    stage.addEventListener('touchend', handleTouchEnd, { passive: true });
     stage.addEventListener('click', handleClick);
     stage.addEventListener('keydown', handleKeyDown);
 
@@ -652,8 +640,6 @@ export function HeroAsciiCanvas({
       ro.disconnect();
       stage.removeEventListener('pointermove', handlePointerMove);
       stage.removeEventListener('pointerleave', handlePointerLeave);
-      stage.removeEventListener('touchmove', handleTouchMove);
-      stage.removeEventListener('touchend', handleTouchEnd);
       stage.removeEventListener('click', handleClick);
       stage.removeEventListener('keydown', handleKeyDown);
       rt?.dispose();
@@ -670,7 +656,7 @@ export function HeroAsciiCanvas({
         role="button"
         tabIndex={0}
         aria-label={`${ariaLabel} — ${currentStack.name}`}
-        className="relative mx-auto aspect-square w-full max-w-[520px] cursor-pointer select-none touch-none lg:mx-0 lg:ml-auto"
+        className="relative mx-auto aspect-square w-full max-w-[520px] cursor-pointer select-none touch-pan-y lg:mx-0 lg:ml-auto"
       >
         {!canvasUnavailable ? (
           <>
