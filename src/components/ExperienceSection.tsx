@@ -103,7 +103,7 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
           <div
             ref={lineRef}
             aria-hidden="true"
-            className="absolute top-2 bottom-2 left-[7px] w-[2px] origin-top bg-[#1d5eae] will-change-transform"
+            className="absolute top-2 bottom-2 left-2 w-[2px] -translate-x-1/2 origin-top bg-[#1d5eae] will-change-transform"
           />
 
           <div className="flex flex-col gap-10">
@@ -112,7 +112,7 @@ export function ExperienceSection({ title, items }: ExperienceSectionProps) {
                 {/* Timeline circular marker */}
                 <span
                   aria-hidden="true"
-                  className={`absolute top-7 -left-[29px] z-20 h-3.5 w-3.5 rounded-full border-2 sm:-left-[41px] ${
+                  className={`absolute top-7 -left-[20px] z-20 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 sm:-left-[32px] ${
                     item.current
                       ? 'border-[#1d5eae] bg-[#1d5eae]'
                       : 'border-[#3F3F46] bg-[#0D0D10]'

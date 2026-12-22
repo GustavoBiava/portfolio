@@ -88,12 +88,27 @@ export function ProjectDetailModal({
               </button>
             </div>
 
-            <div className="mt-4 aspect-[16/7] w-full overflow-hidden rounded-[8px] border border-[#27272A] bg-gradient-to-br from-[#1d5eae]/20 via-[#111114] to-[#09090B] transition-opacity duration-300 motion-reduce:transition-none">
-              <div className="flex h-full w-full items-end justify-between p-4">
-                <span className="text-xs font-medium text-[#A1A1AA]">
-                  {project.summary}
-                </span>
-              </div>
+            <div className="relative mt-4 aspect-[16/7] w-full overflow-hidden rounded-[8px] border border-[#27272A] bg-gradient-to-br from-[#1d5eae]/20 via-[#111114] to-[#09090B] transition-opacity duration-300 motion-reduce:transition-none">
+              {project.image ? (
+                <>
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    draggable={false}
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B]/60 via-transparent to-transparent"
+                  />
+                </>
+              ) : (
+                <div className="flex h-full w-full items-end justify-between p-4">
+                  <span className="text-xs font-medium text-[#A1A1AA]">
+                    {project.summary}
+                  </span>
+                </div>
+              )}
             </div>
 
             <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA]">

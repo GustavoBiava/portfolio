@@ -103,15 +103,32 @@ function ProjectBeltCard({
             aria-label={`${project.title} — ${openDetailsLabel}`}
             className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
           >
-            <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-5">
-              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 group-hover:scale-[1.02]">
-                <span className="text-xs font-medium text-[#1d5eae]">
-                  {project.accentLabel}
-                </span>
-                <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
-                  {project.summary}
-                </p>
-              </div>
+            <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B]">
+              {project.image ? (
+                <>
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    loading="lazy"
+                    draggable={false}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-[#27272A]/80 bg-[#09090B]/80 px-2.5 py-1 text-[11px] font-medium text-[#F4F4F5] backdrop-blur-sm">
+                    {project.accentLabel}
+                  </span>
+                </>
+              ) : (
+                <div className="h-full w-full p-5">
+                  <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 group-hover:scale-[1.02]">
+                    <span className="text-xs font-medium text-[#1d5eae]">
+                      {project.accentLabel}
+                    </span>
+                    <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
+                      {project.summary}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex w-full items-center justify-between gap-3 px-5 py-4">
