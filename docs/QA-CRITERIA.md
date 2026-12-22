@@ -1,4 +1,4 @@
-# QA-CRITERIA — Plano de Verificação & Aceite (v3)
+# QA-CRITERIA — Plano de Verificação & Aceite (v4)
 
 - **Responsável**: Leo Pereira (Quality Assurance Senior)
 - **Documentos base**: `docs/PRD.md`, `docs/FRONTEND-SPEC.md`, `docs/3D-BRIEFING.md`
@@ -15,7 +15,7 @@
 ---
 
 ## 2. Fluxo de Idiomas (`/`, `/pt`, `/en`)
-- [ ] `/` exibe loading com `thinking-orbs`, título animado e cards PT/EN com `border-beam` contínuo; clique dispara `distortion-waves` em **paleta escura customizada** (`hairlineWhite: 0`, `hairlineOpacity: 0`, **sem contornos brancos estranhos**) e navega em **~450–600ms** até `/pt` ou `/en`.
+- [ ] `/` exibe loading com `thinking-orbs`, título animado e cards PT/EN com `border-beam` contínuo + **parallax de mouse**; clique dispara `distortion-waves` em **paleta escura customizada** (`hairlineWhite: 0`, `hairlineOpacity: 0`, `rimStrength: 0.18`, **sem contornos brancos estranhos**) em ritmo cinematográfico (**~1.3–1.5s**, `fallbackMs: 1800ms`) até `/pt` ou `/en`.
 - [ ] `document.documentElement.lang`: `pt-BR` em `/pt`, `en` em `/en`; copy e `aria-label` coerentes.
 - [ ] Navbar e Footer **sem** toggle/link de idioma.
 
@@ -53,10 +53,18 @@
 ## 6. Seções, Interações & Estabilidade Chromium
 - [ ] **Navbar**: fixa, seção ativa destacada, `border-beam` discreto acompanhando estado ativo.
 - [ ] **FAB de Contato**: `metal-fx` em destaque (+ `liquid-gooey` ou fallback `Motion` spring); abre 4 canais (E-mail + copiar, WhatsApp, LinkedIn, GitHub); fecha via `Esc`, `X` e backdrop.
-- [ ] **Stacks (esteira infinita sem cards + 3D A2 + proficiência)**:
-  - Zero bordas/caixas de card; drag mouse, swipe touch, setas `<` `>`, clique lateral e teclado (`ArrowLeft`/`ArrowRight`) em loop contínuo.
-  - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, pausa offscreen, fallback PNG se WebGL falhar); vizinhos exibem PNG 3D transparentes.
+- [ ] **Stacks (drag físico contínuo + proporção v4 + 3D A2 + proficiência)**:
+  - Seção enxuta (`py-16 sm:py-20`, `mt-8 py-4`); tecnologias protagonistas maiores (centro `h-60 w-60 sm:h-72 sm:w-72`; vizinhos `h-32–h-48`).
+  - Zero bordas/caixas de card; **offset contínuo em GPU (`useMotionValue` + `useSpring`)** com interpolação ao vivo de X, `scale` e `opacity`, **momentum/inércia + snap elástico** ao soltar (zero teleporte de slot).
+  - Mouse drag, swipe touch, setas `<` `>` magnéticas, clique lateral e teclado (`ArrowLeft`/`ArrowRight`) em loop contínuo.
+  - Item central exibe **modelo `.glb` girando ao vivo** (1 único contexto WebGL reutilizado, fade-in suave após assentamento, pausa offscreen, fallback PNG se WebGL falhar); vizinhos exibem PNG 3D transparentes.
   - Proficiência correta e traduzida (PT/EN): `Java`, `Spring Boot`, `JavaScript` = **`Avançado`** (`Advanced`); `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker` = **`Intermediário`** (`Intermediate`); barra `#1d5eae` no centro e barra mini nos vizinhos.
+- [ ] **Efeitos reativos ao mouse (v4)**:
+  - Zero WebGL extra; desativados em touch grosso/`prefers-reduced-motion: reduce`.
+  - Spotlight global sutil `#1d5eae` seguindo cursor no desktop.
+  - Borda spotlight + brilho interno + tilt 3D sutil (`rotateX`/`rotateY` com spring) nos cards de `Experiência` e `Projetos`.
+  - Botões magnéticos em `Navbar`, setas de `Stacks`/`Projetos` e `ContactFab`.
+  - Parallax de mouse nos cards de `/` (`LanguageGate`) + glow de fundo reativo em `HeroSection`, `ExperienceSection`, `StacksCarousel` e `ProjectsCarousel`.
 - [ ] **Projetos**: 4 desktop / 2 tablet / 1 mobile; cards generosos; `border-beam` protagonista no hover/foco; clique abre `ProjectDetailModal` (Motion spring, banner estático sem `img-fx`); fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
 - [ ] **Footer**: 1 linha (`© 2026 Gustavo Biava` + GitHub, LinkedIn, Email).
 

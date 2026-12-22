@@ -1,7 +1,7 @@
-# FRONTEND-SPEC — Portfólio Gustavo Biava (v3)
+# FRONTEND-SPEC — Portfólio Gustavo Biava (v4)
 
 - **Responsável**: Gabigol (Desenvolvedor Front-End Senior)
-- **Versão**: 3.0 (Escala Editorial, Hero Reativo, Stacks Infinita + 3D A2, `DistortionWave` Dark Rápido)
+- **Versão**: 4.0 (DistortionWave Cinematográfico, Drag Contínuo Stacks + Proporção Protagonista, Mouse FX Global)
 - **Data**: 2026-12-22
 
 ---
@@ -97,46 +97,57 @@
   - Manter `aria-label` descritivo e acessível, morph/transição suave de caracteres na troca das 8 stacks, rotação 360°, tilt no mouse, clique/toque avança, `IntersectionObserver` pausa offscreen e fallback PNG transparente.
   - Props futuras preservadas: `palette?: 'model' | 'zinc' | 'accent'`, `renderMode?: 'ascii' | 'mesh'`, `paused?: boolean`.
 
-### 5.2 `LanguageGate.tsx` (`/`) — `DistortionWave` Dark Rápido
+### 5.2 `LanguageGate.tsx` (`/`) — `DistortionWave` Dark Cinematográfico
 - Viewport cheia (`100svh`), fundo `#09090B`.
 - Loading inicial com `thinking-orbs` rápido.
 - Título principal animado (`AnimatedHeading`).
-- 2 cards (`Português` / `English`) com **`border-beam` contínuo** em `#1d5eae`.
-- **Correção obrigatória do `DistortionWave` (v3)**:
-  - Remover `palette="#1d5eae"` (que gera `singlePalette` com `ahead` claro/branco).
-  - Passar **objeto `Palette` customizado escuro**: `colors`, `ahead` e `behind` em tons escuros `#09090B` / `#132d52` / `#1d5eae` (zero borda branca).
-  - Passar **`waveStyle`**: `hairlineWhite: 0`, `hairlineOpacity: 0`, `rimStrength` reduzido (ex.: `0.15`–`0.25`) e tempos curtos (`anticipation`, `travel`, `launchGap`, `linger`, `rimFade`) visando **~450–550ms** total; `fallbackTimer` reduzido para **`600ms`** (`160ms` em reduced motion).
+- 2 cards (`Português` / `English`) com **`border-beam` contínuo** em `#1d5eae` + **parallax sutil de mouse** (`pointermove`, desativado em touch grosso/`prefers-reduced-motion`).
+- **Ajuste de ritmo do `DistortionWave` (v4)**:
+  - Manter **objeto `Palette` customizado escuro**: `colors`, `ahead` e `behind` em tons escuros `#09090B` / `#132d52` / `#1d5eae` (zero borda branca).
+  - Manter `hairlineWhite: 0`, `hairlineOpacity: 0`, `rimStrength: 0.18`.
+  - Ritmo cinematográfico suave (~**1.3–1.5s** total): `anticipation: 0.12`, `travel: 0.95`, `linger: 0.12`, `rimFade: 0.35`, `particleLife: 0.7`, `fallbackMs: 1800` (`160ms` em reduced motion).
 
 ### 5.3 `Navbar.tsx`
 - Pill fixa centralizada, 4 links (`Início`, `Experiência`, `Stacks`, `Projetos`), zero toggle de idioma.
 - **`border-beam` discreto** acompanhando o estado ativo.
+- **Efeito magnético sutil** nos links/CTAs no hover (pausado em touch grosso/`prefers-reduced-motion`).
 
 ### 5.4 `ExperienceSection.tsx`
-- Container `max-w-7xl`, `AnimatedHeading` no título `H2` em escala editorial (`text-4xl sm:text-5xl lg:text-6xl`).
+- Container `max-w-7xl`, glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` em escala editorial (`text-4xl sm:text-5xl lg:text-6xl`).
 - Linha vertical da timeline animada com `GSAP ScrollTrigger` (`scaleY: 0 → 1`, `transformOrigin: 'top'`, `scrub: true`).
-- Reveal escalonado dos cards (Procer).
+- Reveal escalonado dos cards (Procer) + **borda spotlight `#1d5eae` e tilt 3D sutil (`rotateX`/`rotateY` com spring)** + brilho interno seguindo o cursor.
 
-### 5.5 `StacksCarousel.tsx` (v3 — Esteira Infinita sem Cards + Modelo 3D Girando A2) & `ProjectsCarousel.tsx`
+### 5.5 `StacksCarousel.tsx` (v4 — Drag Contínuo + Proporção Protagonista + 3D A2) & `ProjectsCarousel.tsx`
 - **Dados (`src/data/stacks.ts`)**: adicionar campo `level: 'intermediate' | 'advanced'` (e `proficiencyPct`, ex.: `intermediate = 65`, `advanced = 90` ou barra 4 segmentos `2/4`–`3/4`/`4/4` coerente):
   - `advanced`: `java`, `spring-boot`, `javascript`.
   - `intermediate`: `react`, `postgresql`, `nodejs`, `git`, `docker`.
-- **`StacksCarousel.tsx` (sem cards)**:
-  - `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`).
-  - **Remover bordas/caixas de card**: esteira horizontal infinita draggable (mouse drag + touch swipe + setas `<` `>` + clique no item vizinho + `ArrowLeft`/`ArrowRight`), looping contínuo suave.
+- **`StacksCarousel.tsx` (sem cards, drag físico contínuo, proporção v4)**:
+  - Seção enxuta (**`py-16 sm:py-20`**, `mt-8 py-4`), glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`).
+  - **Remover bordas/caixas de card**: esteira horizontal infinita com **offset contínuo em `Motion`/GPU** (`useMotionValue` + `useSpring`), interpolando posição X, `scale` e `opacity` ao vivo durante o arraste — **zero teleporte de slot (`slot-${offset}`)**.
+  - **Momentum/inércia + snap elástico** ao soltar mouse/touch para o item mais próximo; setas `<` `>` **magnéticas**, clique no vizinho e `ArrowLeft`/`ArrowRight`. Loop contínuo sem fim.
+  - **Tamanhos protagonistas**: item central **`h-60 w-60 sm:h-72 sm:w-72`**, vizinhos **`h-32 w-32 sm:h-40 sm:w-40` / `h-40 w-40 sm:h-48 sm:w-48`**; nome e barra proporcionais.
   - **Opção A2 (3D ao vivo no item central)**:
-    - Criar/integrar componente `ActiveStackModel3D.tsx` com **1 único contexto WebGL** (`THREE.WebGLRenderer({ alpha: true, antialias: true })`) que carrega e gira suavemente o `.glb` (`public/models/<slug>.glb`) **apenas do item central em foco** (pausa quando offscreen via `IntersectionObserver`, respeita `prefers-reduced-motion`, cache de modelos carregados e fallback PNG transparente se WebGL falhar).
+    - `ActiveStackModel3D.tsx` com **1 único contexto WebGL** (`THREE.WebGLRenderer({ alpha: true, antialias: true })`) que carrega e gira suavemente o `.glb` (`public/models/<slug>.glb`) **apenas do item central em foco** com **fade-in suave após assentamento** (evita engasgo durante arraste rápido). Pausa offscreen via `IntersectionObserver`, respeita `prefers-reduced-motion`, cache em memória e fallback PNG transparente se WebGL falhar.
     - Itens **vizinhos**: renders PNG 3D transparentes (`/stacks/<slug>-stack.png`), menores/mais opacos com tilt/parallax leve.
   - **Proficiência (Formato a)**:
     - Item central: nome + barra discreta `#1d5eae` + rótulo traduzido (`Intermediário` / `Avançado` em PT; `Intermediate` / `Advanced` em EN).
     - Itens vizinhos: barra mini discreta indicando o nível.
   - Leve parallax/skew reativo à velocidade do `Lenis` (`±2deg` clampado).
 - **`ProjectsCarousel.tsx`**:
-  - Container `max-w-7xl`, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos, `skewY` clampado via `Lenis`, **`border-beam` protagonista** no hover/foco (zero `img-fx`).
+  - Container `max-w-7xl`, glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos, `skewY` clampado via `Lenis`, **`border-beam` protagonista** + **borda spotlight + tilt 3D spring + brilho interno** no hover/foco (zero `img-fx`), setas **magnéticas**.
 - **`ProjectDetailModal.tsx`**: transição **Motion spring** (`AnimatePresence`), banner estático (sem `img-fx`), fechamento via `Esc`, `X` e backdrop.
 
 ### 5.6 `ContactFab.tsx`
-- `metal-fx` em destaque no botão (desktop canto inferior direito; mobile ao lado da navbar pill sem sobreposição).
+- `metal-fx` em destaque no botão (desktop canto inferior direito; mobile ao lado da navbar pill sem sobreposição) + **efeito magnético sutil**.
 - `liquid-gooey` na abertura dos 4 canais se fluido no Chromium (ou fallback `Motion` spring limpo).
+
+### 5.7 Efeitos Reativos Globais ao Mouse (v4)
+- **Princípio**: zero WebGL extra; usar CSS custom properties / `Motion` spring / `gsap.quickTo` em compositor GPU (`transform`, `opacity`); **desativar automaticamente** em `pointer: coarse` (touch) e `prefers-reduced-motion: reduce`.
+- **Componentes/hooks utilitários sugeridos**:
+  - **Spotlight global (`CursorSpotlight.tsx` ou camada no layout)**: glow radial sutil `#1d5eae` (baixa opacidade) seguindo cursor no desktop (`pointer-events-none`, `fixed inset-0 z-0`).
+  - **Card interativo (`ReactiveCard.tsx` / hook)**: borda spotlight radial `#1d5eae`, brilho interno e tilt 3D sutil (`rotateX`/`rotateY` com spring, máx. `±6deg`). Aplicado em `ExperienceSection` e `ProjectsCarousel`.
+  - **Botão magnético (`MagneticButton.tsx` / wrapper)**: deslocamento suave em direção ao cursor no hover (máx. `±6–8px`). Aplicado em `Navbar`, setas de `Stacks`/`Projetos` e `ContactFab`.
+  - **Parallax de mouse** nos cards de `/` (`LanguageGate`) + **glow de fundo reativo** em `HeroSection`, `ExperienceSection`, `StacksCarousel` e `ProjectsCarousel`.
 
 ### 5.7 Footer & SEO
 - 1 linha: `© 2026 Gustavo Biava` + `GitHub`, `LinkedIn`, `Email`. Sem link de idioma.

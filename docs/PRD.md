@@ -1,6 +1,6 @@
 # PRD — Portfólio Gustavo Biava
 
-- **Versão**: 3.0 (Consolidado — Escala Editorial, Hero Reativo, Stacks Infinita + 3D A2 & DistortionWave Dark)
+- **Versão**: 4.0 (Consolidado — DistortionWave Cinematográfico, Drag Contínuo Stacks + Proporção Protagonista, Mouse FX Global)
 - **Data**: 2026-12-22
 - **Owner**: Gustavo Biava
 - **PM**: Arrascaeta
@@ -19,18 +19,23 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
 
 ---
 
-## 3. Escopo Funcional (v3)
+## 3. Escopo Funcional (v4)
 
 ### 3.1 Rotas & Idiomas
 | Rota | Função | Regras |
 | --- | --- | --- |
-| `/` | Seleção de idioma | Tela cheia minimalista dark (`#09090B`) com `thinking-orbs` no loading inicial, título principal animado (mask/split) e 2 cards (`Português` / `English`) com `border-beam` contínuo (`#1d5eae`). Ao escolher, transição rápida (`~450–550ms`, fallback `600ms`) com `distortion-waves` em **paleta escura customizada** (sem contornos brancos) para `/pt` ou `/en`. |
+| `/` | Seleção de idioma | Tela cheia minimalista dark (`#09090B`) com `thinking-orbs` no loading inicial, título principal animado (mask/split) e 2 cards (`Português` / `English`) com `border-beam` contínuo (`#1d5eae`) + **parallax de mouse**. Ao escolher, transição suave e cinematográfica (**~1.3–1.5s**, fallback `1800ms`) com `distortion-waves` em **paleta escura customizada** (sem contornos brancos) para `/pt` ou `/en`. |
 | `/pt` | Portfólio completo (Português) | Conteúdo principal em `pt-BR`. |
 | `/en` | Portfólio completo (Inglês) | Conteúdo completo traduzido em `en`. |
 
 - **Regra de navegação de idioma**: **zero** toggle de idioma na navbar e **zero** link de idioma no footer. Retorno à escolha ocorre acessando `/` diretamente.
 
 ### 3.2 Navegação, Motion & Contato Global
+- **Efeitos reativos globais ao mouse (zero WebGL extra, pausados em touch grosso/`prefers-reduced-motion`)**:
+  - **Spotlight global sutil** em `#1d5eae` seguindo o cursor no desktop + borda spotlight nos cards (`Experiência` e `Projetos`).
+  - **Tilt 3D sutil** (`rotateX`/`rotateY` com spring) + brilho interno nos cards de `Projetos` e `Experiência`.
+  - **Botões magnéticos** (`Navbar` links/CTAs, setas de `Stacks`/`Projetos` e `ContactFab`).
+  - **Parallax de mouse** nos cards de `/` (`LanguageGate`) + glow de fundo reativo nas seções (`Hero`, `Experiência`, `Stacks`, `Projetos`).
 - **Smooth scroll global (`Lenis`)**: inércia + velocidade sincronizadas com `GSAP ScrollTrigger` (`lenis.on('scroll', ScrollTrigger.update)`).
 - **Navbar pill flutuante fixa**: links `Início`, `Experiência`, `Stacks`, `Projetos` (e equivalentes EN) com indicador de seção ativa por scroll (`IntersectionObserver`) e `border-beam` discreto acompanhando o estado ativo.
 - **FAB de Contato**:
@@ -53,13 +58,14 @@ Construir o portfólio pessoal bilíngue (PT/EN) de **Gustavo Biava — Desenvol
      - **Assistente de Soluções** — *Procer Agrointeligência de Pós-Colheita* (`Jun 2025 - Atual`)
      - **Estagiário de TI** — *Procer Agrointeligência de Pós-Colheita* (`Jan 2025 - Jun 2025`)
 3. **Stacks (`#stacks`)**
+   - Seção enxuta (`py-16 sm:py-20`, `mt-8 py-4`) com modelos 3D bem maiores e protagonistas (centro `h-60 w-60 sm:h-72 sm:w-72`; vizinhos `h-32/h-40 sm:h-40/h-48`) + glow de fundo reativo ao mouse.
    - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
    - Exatamente **8 tecnologias reais** com **proficiência confirmada**:
      - **Avançado** (`Advanced` em EN): `Java`, `Spring Boot`, `JavaScript`.
      - **Intermediário** (`Intermediate` em EN): `React`, `PostgreSQL`, `NodeJS`, `Git`, `Docker`.
-   - **Esteira infinita draggable (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; suporte a drag com mouse, swipe touch, setas `<` `>`, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
+   - **Esteira infinita com drag físico contínuo (sem cards/bordas/caixas)**: itens flutuando direto no `#09090B`; offset contínuo em GPU (`useMotionValue` + `useSpring`) com interpolação ao vivo de posição X, `scale` e `opacity` durante o arraste, **inércia/momentum ao soltar + snap elástico** para o item mais próximo (zero teleporte de slot). Suporte a drag com mouse, swipe touch, setas `<` `>` magnéticas, clique nos vizinhos e teclado (`ArrowLeft`/`ArrowRight`). Loop contínuo sem fim.
    - **Visual dos ícones (Opção A2 aprovada)**:
-     - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
+     - Item **central em foco**: modelo **`.glb` real girando ao vivo** (1 único contexto WebGL reutilizado em Three.js, alternando o `.glb` ativo com fade-in suave após assentamento, pausado offscreen via `IntersectionObserver`, fallback PNG transparente se WebGL falhar) + nome + barra de proficiência `#1d5eae` + rótulo traduzido.
      - Itens **vizinhos**: renders PNG 3D transparentes menores/mais opacos com barra mini de proficiência e parallax/tilt sutil.
 4. **Projetos (`#projetos`)**
    - Título principal animado em escala editorial (`H2` `text-4xl sm:text-5xl lg:text-6xl`, mask/split reveal) + leve parallax/skew baseado na velocidade do `Lenis`.
