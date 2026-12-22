@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { BorderBeam } from 'border-beam';
 import { MessageSquare } from 'lucide-react';
+import { useSmoothScroll } from './SmoothScrollProvider';
 import type { Dictionary } from '@/data/i18n';
 
 interface NavbarProps {
@@ -18,9 +21,13 @@ export function Navbar({
   contactOpenLabel,
   onOpenContact,
 }: NavbarProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollTo } = useSmoothScroll();
   const [active, setActive] = useState<SectionId>('inicio');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
       (el): el is HTMLElement => el !== null
     );
@@ -51,30 +58,54 @@ export function Navbar({
     { id: 'projetos', label: copy.projects },
   ];
 
+  const navPill = (
+    <nav
+      aria-label={copy.navAria}
+      className="pointer-events-auto flex items-center gap-1 rounded-full border border-[#27272A] bg-[#111114] p-1.5"
+    >
+      {links.map((item) => {
+        const isActive = active === item.id;
+        return (
+          <a
+            key={item.id}
+            href={`#${item.id}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setActive(item.id);
+              scrollTo(`#${item.id}`);
+            }}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 sm:px-4 sm:text-sm ${
+              isActive
+                ? 'bg-[#1d5eae] text-[#F4F4F5]'
+                : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex items-center justify-center gap-2 px-4 sm:top-5">
-      <nav
-        aria-label={copy.navAria}
-        className="pointer-events-auto flex items-center gap-1 rounded-full border border-[#27272A] bg-[#111114] p-1.5"
-      >
-        {links.map((item) => {
-          const isActive = active === item.id;
-          return (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={() => setActive(item.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 sm:px-4 sm:text-sm ${
-                isActive
-                  ? 'bg-[#1d5eae] text-[#F4F4F5]'
-                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
-              }`}
-            >
-              {item.label}
-            </a>
-          );
-        })}
-      </nav>
+      {mounted ? (
+        <BorderBeam
+          active={!prefersReducedMotion}
+          size="sm"
+          colorVariant="ocean"
+          staticColors
+          glowSize={0.22}
+          strength={0.42}
+          theme="dark"
+          borderRadius={9999}
+          className="pointer-events-auto"
+        >
+          {navPill}
+        </BorderBeam>
+      ) : (
+        navPill
+      )}
 
       {/* Mobile FAB aligned to the right of the navbar pill (< 768px) */}
       <button

@@ -1,7 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AnimatedHeading } from './AnimatedHeading';
+import { useSmoothScroll } from './SmoothScrollProvider';
 import { stacks } from '@/data/stacks';
 import type { Dictionary } from '@/data/i18n';
 
@@ -10,9 +14,32 @@ interface StacksCarouselProps {
 }
 
 export function StacksCarousel({ copy }: StacksCarouselProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const { subscribeVelocity } = useSmoothScroll();
   const [centerIndex, setCenterIndex] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const pointerStartX = useRef<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || prefersReducedMotion) return;
+
+    const skewTo = gsap.quickTo(track, 'skewY', {
+      duration: 0.35,
+      ease: 'power3.out',
+    });
+
+    const unsubscribe = subscribeVelocity((velocity) => {
+      const clamped = Math.max(-2, Math.min(2, velocity * 0.04));
+      skewTo(Math.abs(clamped) < 0.03 ? 0 : clamped);
+    });
+
+    return () => {
+      unsubscribe();
+      gsap.set(track, { clearProps: 'transform' });
+    };
+  }, [prefersReducedMotion, subscribeVelocity]);
 
   const total = stacks.length;
   const prevIndex = (centerIndex - 1 + total) % total;
@@ -30,13 +57,16 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
   return (
     <section
       id="stacks"
-      className="w-full bg-[#09090B] py-20 sm:py-24"
+      className="w-full overflow-x-clip bg-[#09090B] py-20 sm:py-24"
     >
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl">
+          <AnimatedHeading
+            as="h2"
+            className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl"
+          >
             {copy.title}
-          </h2>
+          </AnimatedHeading>
 
           <div className="flex items-center gap-2">
             <button
@@ -59,6 +89,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
         </div>
 
         <div
+          ref={trackRef}
           role="region"
           aria-roledescription="carousel"
           aria-label={copy.carouselLabel}
@@ -82,7 +113,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
             if (dx > 40) goPrev();
             else if (dx < -40) goNext();
           }}
-          className="mt-10 grid grid-cols-1 items-center gap-4 select-none md:grid-cols-3 md:gap-6"
+          className="mt-10 grid grid-cols-1 items-center gap-4 select-none will-change-transform md:grid-cols-3 md:gap-6"
         >
           {visibleSlots.map(({ idx, position }) => {
             const stack = stacks[idx];
@@ -90,15 +121,22 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
             const hasImageError = Boolean(failedImages[stack.slug]);
 
             return (
-              <button
+              <motion.button
                 key={`${position}-${stack.slug}`}
                 type="button"
+                whileHover={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: -4, scale: isCenter ? 1.02 : 0.96 }
+                }
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                 onClick={() => {
                   if (position === 'left') goPrev();
                   else if (position === 'right') goNext();
                 }}
                 aria-current={isCenter ? 'true' : undefined}
-                className={`group flex flex-col items-center justify-center rounded-[12px] border p-8 transition-all duration-200 ${
+                className={`group flex flex-col items-center justify-center rounded-[12px] border p-8 transition-colors duration-200 ${
                   isCenter
                     ? 'border-[#1d5eae] bg-[#18181B]'
                     : 'hidden border-[#27272A] bg-[#111114] opacity-60 scale-[0.92] hover:opacity-85 md:flex'
@@ -126,7 +164,7 @@ export function StacksCarousel({ copy }: StacksCarouselProps) {
                 <span className="mt-5 text-base font-semibold tracking-[-0.02em] text-[#F4F4F5]">
                   {stack.name}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

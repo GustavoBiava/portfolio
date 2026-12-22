@@ -12,6 +12,7 @@ import { StacksCarousel } from './StacksCarousel';
 import { ProjectsCarousel } from './ProjectsCarousel';
 import { Footer } from './Footer';
 import { ContactFab } from './ContactFab';
+import { SmoothScrollProvider } from './SmoothScrollProvider';
 
 interface PortfolioViewProps {
   locale: Locale;
@@ -28,27 +29,29 @@ export function PortfolioView({ locale }: PortfolioViewProps) {
   }, [locale]);
 
   return (
-    <div lang={locale === 'pt' ? 'pt-BR' : 'en'} className="min-h-screen bg-[#09090B] text-[#F4F4F5]">
-      <Navbar
-        copy={dict.nav}
-        contactOpenLabel={dict.contact.openLabel}
-        onOpenContact={() => setContactOpen(true)}
-      />
+    <SmoothScrollProvider>
+      <div lang={locale === 'pt' ? 'pt-BR' : 'en'} className="min-h-screen bg-[#09090B] text-[#F4F4F5]">
+        <Navbar
+          copy={dict.nav}
+          contactOpenLabel={dict.contact.openLabel}
+          onOpenContact={() => setContactOpen(true)}
+        />
 
-      <main>
-        <HeroSection copy={dict.hero} />
-        <ExperienceSection title={dict.experience.title} items={experiences} />
-        <StacksCarousel copy={dict.stacks} />
-        <ProjectsCarousel copy={dict.projects} items={projects} />
-      </main>
+        <main>
+          <HeroSection copy={dict.hero} />
+          <ExperienceSection title={dict.experience.title} items={experiences} />
+          <StacksCarousel copy={dict.stacks} />
+          <ProjectsCarousel copy={dict.projects} items={projects} />
+        </main>
 
-      <Footer copy={dict.footer} />
+        <Footer copy={dict.footer} />
 
-      <ContactFab
-        copy={dict.contact}
-        open={contactOpen}
-        onOpenChange={setContactOpen}
-      />
-    </div>
+        <ContactFab
+          copy={dict.contact}
+          open={contactOpen}
+          onOpenChange={setContactOpen}
+        />
+      </div>
+    </SmoothScrollProvider>
   );
 }

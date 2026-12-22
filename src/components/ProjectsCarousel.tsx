@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
+import { AnimatedHeading } from './AnimatedHeading';
+import { useSmoothScroll } from './SmoothScrollProvider';
 import { ProjectDetailModal } from './ProjectDetailModal';
 import type { ProjectItem } from '@/data/projects';
 import type { Dictionary } from '@/data/i18n';
@@ -15,6 +18,7 @@ interface ProjectsCarouselProps {
 
 export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { subscribeVelocity } = useSmoothScroll();
   const [mounted, setMounted] = useState(false);
   const [startIndex, setStartIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(4);
@@ -23,6 +27,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     null
   );
   const pointerStartX = useRef<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -37,6 +42,26 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
     return () => window.removeEventListener('resize', updateCount);
   }, []);
 
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || prefersReducedMotion) return;
+
+    const skewTo = gsap.quickTo(track, 'skewY', {
+      duration: 0.35,
+      ease: 'power3.out',
+    });
+
+    const unsubscribe = subscribeVelocity((velocity) => {
+      const clamped = Math.max(-2, Math.min(2, velocity * 0.04));
+      skewTo(Math.abs(clamped) < 0.03 ? 0 : clamped);
+    });
+
+    return () => {
+      unsubscribe();
+      gsap.set(track, { clearProps: 'transform' });
+    };
+  }, [prefersReducedMotion, subscribeVelocity]);
+
   const total = items.length;
   const goPrev = () => setStartIndex((i) => (i - 1 + total) % total);
   const goNext = () => setStartIndex((i) => (i + 1) % total);
@@ -49,13 +74,16 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
   return (
     <section
       id="projetos"
-      className="w-full border-t border-[#27272A] bg-[#0D0D10] py-20 sm:py-24"
+      className="w-full overflow-x-clip border-t border-[#27272A] bg-[#0D0D10] py-20 sm:py-24"
     >
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl">
+          <AnimatedHeading
+            as="h2"
+            className="text-2xl font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-3xl"
+          >
             {copy.title}
-          </h2>
+          </AnimatedHeading>
 
           <div className="flex items-center gap-2">
             <button
@@ -78,6 +106,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
         </div>
 
         <div
+          ref={trackRef}
           role="region"
           aria-roledescription="carousel"
           aria-label={copy.carouselLabel}
@@ -101,7 +130,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
             if (dx > 40) goPrev();
             else if (dx < -40) goNext();
           }}
-          className="mt-10 grid grid-cols-1 gap-5 select-none sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-10 grid grid-cols-1 gap-5 select-none will-change-transform sm:grid-cols-2 lg:grid-cols-4"
         >
           {visibleProjects.map((project) => {
             const isActive =
@@ -110,7 +139,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
               selectedProject === null &&
               !prefersReducedMotion;
             const thumbContent = (
-              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4">
+              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 group-hover:scale-[1.02]">
                 <span className="text-xs font-medium text-[#1d5eae]">
                   {project.accentLabel}
                 </span>
@@ -127,8 +156,8 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                 size="md"
                 colorVariant="ocean"
                 staticColors
-                glowSize={0.35}
-                strength={0.75}
+                glowSize={0.42}
+                strength={0.9}
                 theme="dark"
                 borderRadius={12}
                 className="h-full"
@@ -161,7 +190,7 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                     </span>
                     <ArrowUpRight
                       size={16}
-                      className="shrink-0 text-[#A1A1AA] transition-colors group-hover:text-[#1d5eae]"
+                      className="shrink-0 text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
                       aria-hidden="true"
                     />
                   </div>

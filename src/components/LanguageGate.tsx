@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { BorderBeam } from 'border-beam';
 import { DistortionWave } from 'distortion-waves';
+import { ThinkingOrb } from 'thinking-orbs';
+import { AnimatedHeading } from './AnimatedHeading';
 import { languageGateCopy } from '@/data/i18n';
 import type { Locale } from '@/data/i18n';
 
@@ -23,9 +25,9 @@ export function LanguageGate() {
 
   useEffect(() => {
     setMounted(true);
-    const id = requestAnimationFrame(() => setBooted(true));
+    const id = window.setTimeout(() => setBooted(true), 320);
     return () => {
-      cancelAnimationFrame(id);
+      window.clearTimeout(id);
       if (fallbackTimerRef.current !== null) {
         window.clearTimeout(fallbackTimerRef.current);
       }
@@ -48,7 +50,6 @@ export function LanguageGate() {
     setWaveSource(sourceEl);
     setNavigatingTo(locale);
 
-    // Safety fallback if WebGL2/onFinish does not fire within expected window
     const fallbackMs = prefersReducedMotion ? 160 : 950;
     fallbackTimerRef.current = window.setTimeout(() => {
       completeNavigation(locale);
@@ -59,27 +60,47 @@ export function LanguageGate() {
 
   const content = (
     <main className="relative flex min-h-[100svh] w-full flex-col items-center justify-center bg-[#09090B] px-5 py-12 text-[#F4F4F5]">
-      {/* Subtle initial hairline loading bar */}
       <div
         aria-hidden="true"
         className="fixed inset-x-0 top-0 z-30 h-[2px] bg-[#18181B]"
       >
         <div
           className="h-full bg-[#1d5eae] transition-all duration-500 ease-out"
-          style={{ width: booted ? '100%' : '18%' }}
+          style={{ width: booted ? '100%' : '22%' }}
         />
       </div>
 
       <motion.div
         initial={reducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-lg"
       >
+        <div
+          aria-hidden="true"
+          className={`mb-5 flex justify-center transition-opacity duration-300 ${
+            booted ? 'opacity-65' : 'opacity-100'
+          }`}
+        >
+          {mounted && (
+            <ThinkingOrb
+              state="connecting"
+              size={32}
+              theme="dark"
+              color="#1d5eae"
+              paused={reducedMotion}
+            />
+          )}
+        </div>
+
         <header className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-[-0.035em] text-[#F4F4F5] sm:text-4xl">
+          <AnimatedHeading
+            as="h1"
+            triggerOnMount
+            className="text-3xl font-bold tracking-[-0.035em] text-[#F4F4F5] sm:text-4xl"
+          >
             {languageGateCopy.title}
-          </h1>
+          </AnimatedHeading>
           <p className="mt-2 text-sm text-[#A1A1AA]">
             {languageGateCopy.subtitle}
           </p>
@@ -100,6 +121,7 @@ export function LanguageGate() {
               },
             ] as const
           ).map(({ locale, label, sub }) => {
+            const isFocusedOrHovered = hoveredLocale === locale;
             const cardButton = (
               <button
                 type="button"
@@ -113,7 +135,7 @@ export function LanguageGate() {
                   setHoveredLocale((prev) => (prev === locale ? null : prev))
                 }
                 disabled={navigatingTo !== null}
-                className="group flex min-h-[88px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
+                className="group flex min-h-[96px] w-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111114] p-5 text-left transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] disabled:opacity-60"
               >
                 <div className="flex w-full items-center justify-between">
                   <span className="text-lg font-semibold tracking-[-0.02em] text-[#F4F4F5]">
@@ -121,7 +143,7 @@ export function LanguageGate() {
                   </span>
                   <ArrowUpRight
                     size={18}
-                    className="text-[#A1A1AA] transition-colors duration-150 group-hover:text-[#1d5eae]"
+                    className="text-[#A1A1AA] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#1d5eae]"
                     aria-hidden="true"
                   />
                 </div>
@@ -136,16 +158,12 @@ export function LanguageGate() {
             return (
               <BorderBeam
                 key={locale}
-                active={
-                  hoveredLocale === locale &&
-                  !reducedMotion &&
-                  navigatingTo === null
-                }
+                active={!reducedMotion && navigatingTo === null}
                 size="md"
                 colorVariant="ocean"
                 staticColors
-                glowSize={0.35}
-                strength={0.75}
+                glowSize={isFocusedOrHovered ? 0.45 : 0.25}
+                strength={isFocusedOrHovered ? 0.9 : 0.55}
                 theme="dark"
                 borderRadius={12}
               >

@@ -26,13 +26,13 @@ const CHAR_RAMP =
 const CELL_W = 8;
 const CELL_H = 14;
 const CYCLE_INTERVAL_MS = 4500;
+const MORPH_DURATION_MS = 520;
 
 export function HeroAsciiCanvas({
   palette = 'glb',
   renderMode = 'ascii',
   paused,
   ariaLabel,
-  interactionHint,
 }: HeroAsciiCanvasProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const meshCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -83,6 +83,7 @@ export function HeroAsciiCanvas({
       renderer = new THREE.WebGLRenderer({
         canvas: meshCanvas,
         antialias: true,
+        alpha: true,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
       });
@@ -96,9 +97,10 @@ export function HeroAsciiCanvas({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
+    renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x09090b);
+    scene.background = null;
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
     camera.position.set(0, 0, 4.4);
@@ -199,6 +201,9 @@ export function HeroAsciiCanvas({
       });
     };
 
+    let hasInitialModel = false;
+    let morphStartTime = 0;
+
     const showStackByIndex = async (idx: number) => {
       const target = stacks[idx];
       if (!target) return;
@@ -208,6 +213,10 @@ export function HeroAsciiCanvas({
       if (loaded) {
         pivot.clear();
         pivot.add(loaded);
+        if (hasInitialModel && !prefersReducedMotion) {
+          morphStartTime = performance.now();
+        }
+        hasInitialModel = true;
         setFallbackImage(null);
         setActiveIndex(idx);
         activeIndexRef.current = idx;
@@ -289,7 +298,7 @@ export function HeroAsciiCanvas({
     stage.addEventListener('pointerleave', handlePointerLeave);
     stage.addEventListener('click', handleClick);
 
-    const renderAscii = () => {
+    const renderAscii = (now: number) => {
       const rect = stage.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
@@ -299,8 +308,7 @@ export function HeroAsciiCanvas({
       renderer.readRenderTargetPixels(rt, 0, 0, cols, rows, pixelBuffer);
       renderer.setRenderTarget(null);
 
-      asciiCtx.fillStyle = '#09090B';
-      asciiCtx.fillRect(0, 0, w, h);
+      asciiCtx.clearRect(0, 0, w, h);
 
       asciiCtx.font = `600 ${CELL_H - 2}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       asciiCtx.textBaseline = 'top';
@@ -309,12 +317,20 @@ export function HeroAsciiCanvas({
       const offsetY = (h - rows * CELL_H) * 0.5;
       const rampMax = CHAR_RAMP.length - 1;
       const activePalette = paletteRef.current;
+      const morphT =
+        morphStartTime > 0
+          ? Math.min(1, (now - morphStartTime) / MORPH_DURATION_MS)
+          : 1;
+      const tickBucket = Math.floor(now / 45);
 
       for (let y = 0; y < rows; y++) {
         const srcY = rows - 1 - y;
         const py = offsetY + y * CELL_H;
         for (let x = 0; x < cols; x++) {
           const idx = (srcY * cols + x) * 4;
+          const a = pixelBuffer[idx + 3];
+          if (a < 18) continue;
+
           const r = pixelBuffer[idx];
           const g = pixelBuffer[idx + 1];
           const b = pixelBuffer[idx + 2];
@@ -322,10 +338,27 @@ export function HeroAsciiCanvas({
           const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
           if (lum < 0.045) continue;
 
-          const charIdx = Math.min(rampMax, Math.floor(lum * rampMax));
+          const targetCharIdx = Math.min(rampMax, Math.floor(lum * rampMax));
+          let charIdx = targetCharIdx;
+          let cellAlpha = 1;
+
+          if (morphT < 1) {
+            const wave = (x / cols + y / rows) * 0.5;
+            const reveal = Math.max(0, Math.min(1, morphT * 1.45 - wave * 0.45));
+            if (reveal < 1) {
+              const scrambleIdx = (x * 7 + y * 13 + tickBucket) % CHAR_RAMP.length;
+              charIdx = Math.min(
+                rampMax,
+                Math.floor(targetCharIdx * reveal + scrambleIdx * (1 - reveal))
+              );
+              cellAlpha = 0.25 + 0.75 * reveal;
+            }
+          }
+
           const ch = CHAR_RAMP[charIdx];
           if (ch === ' ') continue;
 
+          asciiCtx.globalAlpha = cellAlpha;
           if (activePalette === 'glb' || activePalette === 'model') {
             asciiCtx.fillStyle = `rgb(${r},${g},${b})`;
           } else if (activePalette === 'accent') {
@@ -349,6 +382,7 @@ export function HeroAsciiCanvas({
           asciiCtx.fillText(ch, offsetX + x * CELL_W, py);
         }
       }
+      asciiCtx.globalAlpha = 1;
     };
 
     const tick = (now: number) => {
@@ -375,7 +409,7 @@ export function HeroAsciiCanvas({
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
       } else {
-        renderAscii();
+        renderAscii(now);
       }
     };
 
@@ -421,14 +455,14 @@ export function HeroAsciiCanvas({
         ref={stageRef}
         role="button"
         tabIndex={0}
-        aria-label={ariaLabel}
+        aria-label={`${ariaLabel} — ${currentStack.name}`}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             cycleTriggerRef.current?.();
           }
         }}
-        className="relative aspect-square w-full max-w-[440px] cursor-grab select-none overflow-hidden rounded-[12px] border border-[#27272A] bg-[#09090B] touch-none active:cursor-grabbing mx-auto lg:mx-0 lg:ml-auto"
+        className="relative mx-auto aspect-square w-full max-w-[440px] cursor-grab select-none touch-none active:cursor-grabbing lg:mx-0 lg:ml-auto"
       >
         {!webglFailed && !fallbackImage ? (
           <>
@@ -454,13 +488,6 @@ export function HeroAsciiCanvas({
             />
           </div>
         )}
-
-        <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-[#A1A1AA]">
-          <span className="font-medium text-[#A1A1AA]">{currentStack.name}</span>
-          {interactionHint && (
-            <span className="hidden sm:inline">{interactionHint}</span>
-          )}
-        </div>
       </div>
     </div>
   );
