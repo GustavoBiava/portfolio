@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { dictionaries } from '@/data/i18n';
 import type { Locale } from '@/data/i18n';
 import { experiencesByLocale } from '@/data/experience';
@@ -22,6 +22,10 @@ export function PortfolioView({ locale }: PortfolioViewProps) {
   const dict = dictionaries[locale];
   const experiences = experiencesByLocale[locale];
   const projects = projectsByLocale[locale];
+
+  useEffect(() => {
+    document.documentElement.lang = locale === 'pt' ? 'pt-BR' : 'en';
+  }, [locale]);
 
   return (
     <div lang={locale === 'pt' ? 'pt-BR' : 'en'} className="min-h-screen bg-[#09090B] text-[#F4F4F5]">

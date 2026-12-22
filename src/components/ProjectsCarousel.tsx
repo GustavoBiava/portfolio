@@ -106,9 +106,12 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
         >
           {visibleProjects.map((project) => {
             const isActive =
-              mounted && hoveredId === project.id && !prefersReducedMotion;
+              mounted &&
+              hoveredId === project.id &&
+              selectedProject === null &&
+              !prefersReducedMotion;
             const thumbContent = (
-              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4 transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transform-none">
+              <div className="flex h-full w-full flex-col justify-between rounded-[8px] border border-[#27272A] bg-[#111114]/85 p-4">
                 <span className="text-xs font-medium text-[#1d5eae]">
                   {project.accentLabel}
                 </span>
@@ -133,7 +136,10 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedProject(project)}
+                  onClick={() => {
+                    setHoveredId(null);
+                    setSelectedProject(project);
+                  }}
                   onMouseEnter={() => setHoveredId(project.id)}
                   onMouseLeave={() =>
                     setHoveredId((prev) => (prev === project.id ? null : prev))
@@ -145,9 +151,9 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                   aria-label={`${project.title} — ${copy.openDetails}`}
                   className="group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#27272A] bg-[#111114] text-left transition-colors hover:bg-[#18181B]"
                 >
-                  {/* 4/3 thumbnail with img-fx mounted on hover/focus to cap WebGL contexts */}
+                  {/* 4/3 thumbnail with img-fx kept mounted post-hydration and paused when idle */}
                   <div className="aspect-[4/3] w-full overflow-hidden border-b border-[#27272A] bg-[#09090B] p-4">
-                    {isActive ? (
+                    {mounted ? (
                       <ImageGeneration
                         preset="sweep-gradient"
                         theme="dark"
@@ -161,9 +167,10 @@ export function ProjectsCarousel({ copy, items }: ProjectsCarouselProps) {
                           null,
                           null,
                         ]}
-                        strength={0.28}
+                        strength={isActive ? 0.28 : 0}
                         pixelScale={1}
                         borderRadius={8}
+                        paused={!isActive}
                         className="h-full w-full"
                       >
                         {thumbContent}
