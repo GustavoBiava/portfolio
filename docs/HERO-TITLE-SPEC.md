@@ -1,36 +1,56 @@
 # Spec — Hero Title Animation & Hover Effect (`Gustavo Biava`)
 
-**Status:** Approved (`develop` @ `dd740fa`)  
+**Status:** Approved — Revision 3 (`develop` @ `2df82d0`)  
 **Owner:** Arrascaeta (PM) → Gabigol (Frontend) → Leo Pereira (QA)  
 **Scope:** Only `<h1>` in `src/components/HeroSection.tsx` (`/pt` and `/en`).
 
-## Decisions (Q1–Q8)
+## Decisions
 
-1. **Q1 — Scope:** Apply full effect **only** to the Hero `<h1>` (`HeroSection.tsx`, routes `/pt` and `/en`). Keep `LanguageGate.tsx` (`/`) with the existing subtle `AnimatedHeading` entrance.
-2. **Q2 — Visual Signature:** Hybrid **ASCII decode/scramble on entry** (~`0.8s`) + **subtle metallic `#1d5eae` spotlight gradient on hover** (`background-clip: text`).
-3. **Q3 — Idle vs Interaction:** **Static in idle** after entry completes (no continuous loop, preserves P0+P1 CPU/GPU gains). Reacts **only** on pointer hover/movement.
-4. **Q4 — Stack & A11y:** Zero new dependencies (reuse existing `gsap` / native `requestAnimationFrame` + CSS). Preserve `aria-label={copy.name}` on `<h1>` and respect `prefers-reduced-motion: reduce` (render final `#F4F4F5` text immediately).
-5. **Q5 — Zero-CLS Width Lock:** Prevent horizontal jitter during decode in proportional font (`clamp(3.5rem, 8vw, 7.5rem)`). Render each character in a fixed-width slot derived from the final character (or invisible reference spacer + overlaid glyph) and **never** scramble spaces (`Gustavo` and `Biava` stay cleanly separated).
-6. **Q6 — Decode Glyphs & Timing:** Short code/ASCII charset `01{}[]/<>#=*+_-`. Active scrambling glyphs tinted in `#1d5eae` / `#60a5fa`, progressively locking left-to-right into `#F4F4F5`. Total duration `~0.8s`, initial delay `0.05s` (aligned with Hero greeting).
-7. **Q7 — Hover Effect (Desktop):** Pure CSS/GPU metallic gradient spotlight `#F4F4F5 → #60a5fa → #1d5eae` tracking cursor X/Y (`background-clip: text`, CSS custom properties `--hx`/`--hy` updated without React re-renders). No re-scramble on hover.
-8. **Q8 — Touch / Mobile (`pointer: coarse`):** Run the fast decode on entry normally; disable hover spotlight effect (solid `#F4F4F5` text after entry).
+### Entry Animation (kept from `2df82d0`)
+1. **Scope:** Apply full effect **only** to the Hero `<h1>` (`HeroSection.tsx`, routes `/pt` and `/en`). Keep `LanguageGate.tsx` (`/`) and `AnimatedHeading.tsx` untouched.
+2. **Entry Signature:** **ASCII decode/scramble on mount** (`~0.8s`, initial delay `0.05s`). Charset `01{}[]/<>#=*+_-`, active glyphs in `#1d5eae` / `#60a5fa`, locking progressively left-to-right into `#F4F4F5`. Never scramble spaces.
+3. **Zero-CLS Width Lock:** Fixed-width slot per character derived from the final character (invisible spacer + overlaid glyph). Zero horizontal jitter during decode.
+4. **Idle vs Interaction:** **Static in idle** after decode completes (no continuous `rAF` loop). Reacts **only** on mouse pointer movement over the `<h1>`.
+5. **Stack & A11y:** Zero new dependencies (native `requestAnimationFrame` + 2D `<canvas>` + CSS). Preserve `aria-label={text}` on `<h1>` and respect `prefers-reduced-motion: reduce` (render final solid `#F4F4F5` text immediately, no decode and no disintegration).
+
+### Hover Effect — Revision 3 (localized text disintegration, replaces spotlight & overlay trail)
+6. **Engine (`Q1`):** Crisp DOM text in idle (`#F4F4F5`, selectable). On desktop mouse hover (`pointer: fine` & `e.pointerType === 'mouse'` after `data-ready="true"`), switch visual rendering to a local `<canvas aria-hidden="true">` sampled from the **actual rendered `Gustavo Biava` text** (offscreen canvas + `getImageData`, sampling step `2–3px`, pixel/particle size `2–3px`). Keep the underlying DOM text selectable/accessible (e.g., `text-transparent` / `opacity-0` **only** while canvas is active — restore crisp DOM text immediately once all particles settle back to rest).
+7. **Localized & Subtle Disintegration (`Q2`):** Disintegrate **where the pointer is** — **never** blow apart the whole name or repel far:
+   - Interaction radius around cursor: **`~60px`**
+   - Max particle displacement: **`~10px`** (subtle scatter; letterforms remain clearly recognizable)
+   - Spring return smoothly back to each pixel's exact origin when the pointer moves away or leaves (`pointerleave`).
+   - Do **not** overlay extra floating particles on top of intact text — the text's own sampled pixels are what break apart.
+8. **Color Shift (`Q3`):** Resting sampled pixels are `#F4F4F5`. Displaced pixels shift lightly toward `#60a5fa` / `#1d5eae` proportional to displacement distance and blend back to `#F4F4F5` as they settle. Zero `shadowBlur` or expensive filters.
+9. **Performance Budget:**
+   - Start `rAF` **only** while pointer is interacting or any particle is displaced/settling.
+   - Once all particles settle within rest threshold (e.g., `< 0.15px` from origin), cancel `rAF`, clear canvas, and restore crisp DOM text (zero CPU in idle).
+   - Cancel `rAF` on unmount.
+   - Handle `devicePixelRatio` (capped at `2`) and window/element resize/font load cleanly (re-sample offscreen text lazily when dimensions/font change).
+10. **Touch / Mobile & Reduced Motion:**
+    - `pointer: coarse` / non-mouse pointers (`e.pointerType !== 'mouse'`): decode runs normally on entry; **no** hover disintegration.
+    - `prefers-reduced-motion: reduce`: no decode and no hover disintegration; solid `#F4F4F5` immediately.
+    - `pointer-events: none` on the canvas so text selection and pointer hit-testing stay intact.
+    - Account for canvas padding (e.g., `12–16px` bleed around `<h1>` via negative inset) so `~10px` displaced edge pixels never clip sharply at the bounding box, without causing horizontal overflow (`overflowX: 0`).
 
 ## Implementation Notes
 
-- Create a dedicated client component (e.g. `src/components/HeroNameTitle.tsx`) used by `src/components/HeroSection.tsx` for the `<h1>`.
-- Keep existing `AnimatedHeading` untouched so `LanguageGate.tsx` and section headings stay identical.
-- Avoid React state updates per animation frame — mutate glyph text/color via refs in the decode loop and update `--hx`/`--hy` CSS vars directly on `pointermove` (matching `HeroSection.tsx` pattern).
-- Keep the final visual text cleanly selectable and accessible (`aria-label={text}`, individual glyph spans `aria-hidden="true"`).
-- When `prefers-reduced-motion: reduce` is active, skip decode animation and hover spotlight entirely.
+- Replace the uncommitted overlay-trail draft in `src/components/HeroNameTitle.tsx`:
+  - Keep decode loop and zero-CLS slot logic untouched.
+  - Keep `aria-label={text}` on `<h1>`, `aria-hidden="true"` on `<canvas>`.
+  - Sample `Gustavo Biava` into an offscreen 2D canvas using computed `fontFamily`, `fontSize`, `fontWeight`, `letterSpacing`, and `lineHeight` of the `<h1>` (aligned precisely with the DOM text baseline/position so the DOM ↔ canvas swap has zero visual jump). Wait for `document.fonts?.ready` if needed before locking the sample.
+  - Render DOM text invisible only while `data-disintegrating="true"` (e.g., CSS color transparent via attribute or ref toggle, avoiding per-frame React re-renders). Restore crisp DOM `#F4F4F5` text when settled.
+  - In `src/app/globals.css`: remove `.hero-name-title[data-ready="true"][data-hover="true"]` spotlight rules (already removed in working tree) and keep `.hero-name-title { color: #F4F4F5; }` (plus `.hero-name-title[data-disintegrating="true"] { color: transparent; }` if clean, preserving `::selection` usability).
+- Do **not** touch `LanguageGate.tsx`, `AnimatedHeading.tsx`, or `HeroSection.tsx`.
 
 ## Acceptance Criteria (QA)
 
 1. `npm.cmd run lint` (exit 0), `npx.cmd tsc --noEmit` (exit 0), `npm.cmd run build` (exit 0).
 2. `/pt` and `/en` (`1280px` and `375px`):
    - `0` console / hydration / 404 errors.
-   - `<h1>` has `aria-label="Gustavo Biava"` and renders final text `Gustavo Biava` after `~0.85s` decode.
-   - Zero layout shift / width jitter during decode (`CLS` / `boundingClientRect` width stable).
-   - Desktop (`1280px`): hovering/moving cursor over `<h1>` shifts `#1d5eae`/`#60a5fa` metallic gradient smoothly; leaving resets cleanly to solid `#F4F4F5`.
-   - Mobile (`375px` / `pointer: coarse`): solid `#F4F4F5` post-decode, `overflowX: 0`.
-   - `prefers-reduced-motion: reduce`: final `#F4F4F5` text rendered immediately without scramble.
-   - `/` (`LanguageGate.tsx`): unchanged (inline `LocaleFlag` + existing `AnimatedHeading`).
+   - ASCII decode runs on entry (~`0.85s`) with zero CLS (`widthDelta = 0`, `heightDelta = 0`) and locks into solid `#F4F4F5` `Gustavo Biava`.
+   - Hover spotlight **removed**: `<h1>` has `backgroundImage: none`.
+   - **Idle**: `data-disintegrating` unset, DOM text crisp `#F4F4F5`, canvas cleared/idle, zero continuous `rAF` loop.
+   - **Desktop mouse hover (`1280px`, `pointer: fine`)**: moving cursor over a region of `Gustavo Biava` sets `data-disintegrating="true"` (DOM text hidden so there is NO duplicate/overlay look) and draws the sampled glyph pixels breaking apart locally around the cursor (`~60px` radius, `~10px` max displacement, `#F4F4F5` → `#60a5fa` / `#1d5eae`). Farther letters stay in place. On `pointerleave`, particles spring back to origin, `rAF` stops, canvas clears, and `data-disintegrating` is removed (DOM text restored crisp `#F4F4F5`).
+   - **Mobile (`375px` / `pointer: coarse`)**: no disintegration on tap, solid `#F4F4F5`, `overflowX: 0`.
+   - **`prefers-reduced-motion: reduce`**: immediate `#F4F4F5`, no decode, no disintegration on mouse move.
+   - **`/` (`LanguageGate.tsx`)**: unchanged.
