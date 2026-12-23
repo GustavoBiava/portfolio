@@ -1,4 +1,4 @@
-# QA-CRITERIA — Plano de Verificação & Aceite (v5.1)
+# QA-CRITERIA — Plano de Verificação & Aceite (v5.4)
 
 - **Responsável**: Leo Pereira (Quality Assurance Senior)
 - **Documentos base**: `docs/PRD.md`, `docs/FRONTEND-SPEC.md`, `docs/3D-BRIEFING.md`
@@ -67,7 +67,7 @@
   - Borda spotlight + brilho interno + tilt 3D sutil (`rotateX`/`rotateY` com spring) nos cards de `Experiência` e `Projetos`.
   - Botões magnéticos em `Navbar`, setas de `Stacks`/`Projetos` e `ContactFab`.
   - Parallax de mouse nos cards de `/` (`LanguageGate`) + glow de fundo reativo em `HeroSection`, `ExperienceSection`, `StacksCarousel` e `ProjectsCarousel`.
-- [ ] **Projetos (v5.1)**: 4 desktop / 2 tablet / 1 mobile; cards generosos; **trilha contínua física (`useMotionValue` + `useSpring`)** acompanhando ponteiro em tempo real, com **inércia/momentum + snap elástico** ao soltar, setas `<` `>` magnéticas e teclado (`ArrowLeft`/`ArrowRight`); **arrastar (`>= 6px`) NÃO abre modal** e **clique (`< 6px`) abre `ProjectDetailModal`** (Motion spring, banner estático sem `img-fx`); `border-beam` protagonista no hover/foco; fechamento via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
+- [ ] **Projetos (v5.4 — center-stage spotlight igual Stacks)**: **5 visíveis no desktop (`-2..+2`) / 3 visíveis no mobile (`-1..+1`, laterais espiando)** com **1 card principal em destaque** no centro (`left-1/2` + `wrapSignedOffset`, `scale`/`opacity`/`zIndex`/`filter` progressivos: desktop `opacity` `1 → 0.42 → 0.18`, mobile `1 → 0.38 → 0`, laterais com menor `brightness`/`saturate` p/ destaque claro do central); **`mask-image` gradiente lateral** transparente no `trackRef` (zero `<div>` opaco); **esteira infinita física igual Stacks (`useMotionValue` + `animate()` spring com `velocity`, sem `useSpring`)** acompanhando ponteiro **`1:1` sem lag**, cancelando inércia no `pointerDown`, com **momentum real + snap elástico** ao soltar alternando o card principal (`total = 7`); setas `<` `>` magnéticas e teclado (`ArrowLeft`/`ArrowRight`); **arrastar (`>= 6px`) NÃO abre modal**; clique curto (`< 6px`) em **card lateral (`|offset| > 0.25`) centraliza** o card e clique curto no **card central abre `ProjectDetailModal`** (Motion spring, banner estático sem `img-fx`); **`BorderBeam` ativo no card central em repouso** (pausado durante drag) + `ReactiveCard`; `touch-pan-y` preservado p/ scroll vertical nativo mobile; fechamento do modal via **`Esc`**, **`X`** e **backdrop** com **0 freeze, 0 erro console**.
 - [ ] **Footer**: 1 linha (`© 2026 Gustavo Biava` + GitHub, LinkedIn, Email).
 
 ---

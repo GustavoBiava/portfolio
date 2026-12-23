@@ -1,7 +1,7 @@
-# FRONTEND-SPEC — Portfólio Gustavo Biava (v5.1)
+# FRONTEND-SPEC — Portfólio Gustavo Biava (v5.4)
 
 - **Responsável**: Gabigol (Desenvolvedor Front-End Senior)
-- **Versão**: 5.1 (Stacks `mask-image`, Hero Cascata Linhas Horizontais, Projetos Drag Físico)
+- **Versão**: 5.4 (Projetos Center-Stage Spotlight — 3 mobile / 5 desktop)
 - **Data**: 2026-12-22
 
 ---
@@ -137,11 +137,12 @@
     - Item central: nome + barra discreta `#1d5eae` + rótulo traduzido (`Intermediário` / `Avançado` em PT; `Intermediate` / `Advanced` em EN).
     - Itens vizinhos: barra mini discreta indicando o nível.
   - Leve parallax/skew reativo à velocidade do `Lenis` (`±2deg` clampado).
-- **`ProjectsCarousel.tsx` (v5.1 — trilha contínua física)**:
-  - Container `max-w-7xl`, glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), cards mais generosos (`4` visíveis desktop, `2` tablet, `1` mobile), `skewY` clampado via `Lenis`.
-  - **Drag físico contínuo igual Stacks**: usar `useMotionValue` + `useSpring` (GPU) no deslocamento horizontal — os cards acompanham o ponteiro em tempo real durante o arraste, com **inércia/momentum ao soltar + snap elástico (`framer-motion` spring)** para o slot mais próximo (sem troca seca no `pointerUp`). Loop contínuo ou clamp suave; setas `<` `>` **magnéticas** e teclado (`ArrowLeft`/`ArrowRight`).
-  - **Gesto click vs drag**: abrir `ProjectDetailModal` **somente se deslocamento total do ponteiro `< 6px`** (arrastar nunca dispara o modal acidentalmente).
-  - **`border-beam` protagonista** + **borda spotlight + tilt 3D spring + brilho interno** (`ReactiveCard`) no hover/foco (zero `img-fx`).
+- **`ProjectsCarousel.tsx` (v5.4 — center-stage infinito igual Stacks)**:
+  - Container `max-w-7xl` com **`mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent)`** (e `-webkit-mask-image` equivalente) no `trackRef` para bordas infinitas suaves (revertendo clip reto v5.3); glow de fundo reativo ao mouse, `AnimatedHeading` no título `H2` editorial (`text-4xl sm:text-5xl lg:text-6xl`), `skewY` clampado via `Lenis`.
+  - **Alinhamento central com destaque (`wrapSignedOffset` + `left-1/2`)**: **1 card principal em destaque** no centro (`offset = 0`, `scale = 1`, `opacity = 1`, `zIndex` máximo); **5 visíveis no desktop** (`-2..+2`) e **3 visíveis no mobile** (`-1..+1`, laterais espiando); `scale`, `opacity`, `zIndex` e `filter` (`brightness`/`saturate`) decrescem progressivamente a partir do centro (`0` → `±1` → `±2`: desktop `opacity` `1 → 0.42 → 0.18`; mobile `1 → 0.38 → 0`; `brightness` `1 → 0.72 → 0.55`, `saturate` `1 → 0.65 → 0.45`) para manter o projeto principal claramente protagonista e os cards atrás mais discretos, mantendo proporção do card (`aspect-[4/3]` + título/seta).
+  - **Drag físico contínuo igual Stacks**: `trackPos = useMotionValue(0)` + `animate(trackPos, target, spring + velocity)` direto em GPU (sem `useSpring`) — acompanhamento **`1:1` sem lag**, cancela inércia no `pointerDown`, **momentum real + snap elástico** ao soltar, loop infinito contínuo (`total = 7`) alternando o card principal ao arrastar; setas `<` `>` **magnéticas** e teclado (`ArrowLeft`/`ArrowRight`).
+  - **Gesto click vs drag**: arrastar (`>= 6px`) **não** dispara clique nem abre modal; clique curto (`< 6px`) em **card lateral (`|offset| > 0.25`) centraliza** o card (`stepBy(Math.round(offset))`), e clique curto no **card central (`offset === 0`) abre `ProjectDetailModal`**.
+  - **`BorderBeam` protagonista no card central em repouso** (pausado durante drag) + `ReactiveCard` (borda spotlight + tilt 3D spring + brilho interno, zero `img-fx`). `touch-pan-y` preservado no `trackRef` p/ scroll vertical nativo no mobile.
 - **`ProjectDetailModal.tsx`**: transição **Motion spring** (`AnimatePresence`), banner estático (sem `img-fx`), fechamento via `Esc`, `X` e backdrop.
 
 ### 5.6 `ContactFab.tsx`
