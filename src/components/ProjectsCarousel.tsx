@@ -82,14 +82,31 @@ function ProjectBeltCard({
   const opacity = useTransform(trackPos, (pos) => {
     const dist = Math.abs(wrapSignedOffset(index, pos, total));
     if (isMobile) {
-      if (dist <= 1) return 1 - dist * 0.34;
+      if (dist <= 1) return 1 - dist * 0.62;
       if (dist >= 1.65) return 0;
-      return Math.max(0, 0.66 * (1 - (dist - 1) / 0.65));
+      return Math.max(0, 0.38 * (1 - (dist - 1) / 0.65));
     }
-    if (dist <= 1) return 1 - dist * 0.32;
-    if (dist <= 2) return 0.68 - (dist - 1) * 0.3;
+    if (dist <= 1) return 1 - dist * 0.58;
+    if (dist <= 2) return 0.42 - (dist - 1) * 0.24;
     if (dist >= 2.75) return 0;
-    return Math.max(0, 0.38 * (1 - (dist - 2) / 0.75));
+    return Math.max(0, 0.18 * (1 - (dist - 2) / 0.75));
+  });
+
+  const filter = useTransform(trackPos, (pos) => {
+    const dist = Math.abs(wrapSignedOffset(index, pos, total));
+    const brightness =
+      dist <= 1
+        ? 1 - dist * 0.28
+        : dist <= 2
+          ? 0.72 - (dist - 1) * 0.17
+          : 0.55;
+    const saturate =
+      dist <= 1
+        ? 1 - dist * 0.35
+        : dist <= 2
+          ? 0.65 - (dist - 1) * 0.2
+          : 0.45;
+    return `brightness(${brightness.toFixed(3)}) saturate(${saturate.toFixed(3)})`;
   });
 
   const zIndex = useTransform(trackPos, (pos) => {
@@ -99,7 +116,7 @@ function ProjectBeltCard({
 
   return (
     <motion.div
-      style={{ x, scale, opacity, zIndex, width: cardWidth }}
+      style={{ x, scale, opacity, zIndex, filter, width: cardWidth }}
       className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 will-change-transform"
     >
       <ReactiveCard maxTilt={5} borderRadius={12} className="h-full">
